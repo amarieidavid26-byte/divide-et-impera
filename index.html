@@ -1,0 +1,2401 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Divide et Impera — Manual de strategie · Informatică XI</title>
+<meta name="description" content="Manual interactiv despre paradigma Divide et Impera (dezbină și stăpânește): căutare binară, merge sort, quicksort, exponențiere rapidă, Turnul din Hanoi și Teorema Master. Informatică, clasa a XI-a, mate-info.">
+<meta name="author" content="Hîra Karina, Strugaru Cristiana">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ====================================================================
+   DIVIDE ET IMPERA — foaie de stil „manual de strategie romană"
+   Paletă pergament · sigilii de ceară · auriu · verdigris · indigo
+   ==================================================================== */
+
+:root{
+  /* paletă */
+  --parchment:#F2E7CE;
+  --parchment-2:#E7D8B5;
+  --parchment-3:#DBC79B;     /* margine îmbătrânită mai adâncă */
+  --ink:#2A1E12;
+  --ink-soft:#5A4A36;
+  --wax:#8E2420;
+  --wax-deep:#6E1A17;        /* umbra sigiliului */
+  --wax-hi:#B23A33;          /* lumina sigiliului */
+  --gold:#B5862E;
+  --gold-soft:#C9A659;
+  --verdigris:#4C6B5B;
+  --indigo:#3C5066;
+
+  /* roluri */
+  --bg:var(--parchment);
+  --surface:var(--parchment-2);
+  --line:rgba(42,30,18,.22);
+  --line-strong:rgba(42,30,18,.42);
+
+  /* tipografie */
+  --f-title:'Cinzel','Trajan Pro',Georgia,'Times New Roman',serif;
+  --f-body:'EB Garamond',Georgia,'Times New Roman',serif;
+  --f-mono:'IBM Plex Mono','Courier New',ui-monospace,monospace;
+
+  /* spațiere & ritm */
+  --maxw:1280px;
+  --radius:6px;
+  --shadow:0 2px 6px rgba(42,30,18,.16), 0 10px 30px rgba(42,30,18,.10);
+  --shadow-soft:0 1px 3px rgba(42,30,18,.18);
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --t-fast:160ms;
+  --t-med:240ms;
+  --t-slow:300ms;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{
+  scroll-behavior:smooth;
+  scroll-padding-top:84px;
+  -webkit-text-size-adjust:100%;
+}
+body{
+  margin:0;
+  background-color:var(--bg);
+  color:var(--ink);
+  font-family:var(--f-body);
+  font-size:clamp(17px,1.05rem + .15vw,20px);
+  line-height:1.66;
+  font-feature-settings:"liga" 1,"kern" 1,"onum" 1;
+  overflow-x:hidden;
+  text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* textură de pergament: grăunte SVG fix + vignetă caldă */
+.grain{
+  position:fixed; inset:0; width:100%; height:100%;
+  pointer-events:none; z-index:0; opacity:.06; mix-blend-mode:multiply;
+}
+body::after{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(255,250,235,.55), transparent 55%),
+    radial-gradient(140% 120% at 50% 120%, rgba(110,80,40,.18), transparent 60%),
+    radial-gradient(100% 100% at 0% 0%, rgba(110,80,40,.10), transparent 40%),
+    radial-gradient(100% 100% at 100% 100%, rgba(110,80,40,.12), transparent 42%);
+}
+/* tot conținutul stă deasupra texturii */
+.skip-link,.campaign-bar,.hud,.hero,.layout,.colophon,.grain-edge{position:relative; z-index:1}
+
+/* ---- tipografie ---- */
+h1,h2,h3,h4{font-family:var(--f-title); font-weight:700; line-height:1.12; margin:0 0 .5em}
+h1{letter-spacing:.06em}
+h2{letter-spacing:.05em; text-transform:uppercase; color:var(--wax); font-size:clamp(1.5rem,1.2rem + 1.4vw,2.15rem)}
+h3{letter-spacing:.03em; color:var(--ink); font-size:clamp(1.18rem,1.05rem + .6vw,1.5rem)}
+h4{font-size:1.05rem; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-soft)}
+p{margin:0 0 1.05em}
+a{color:var(--wax); text-underline-offset:.18em; text-decoration-thickness:1px}
+a:hover{color:var(--wax-deep)}
+strong,b{font-weight:600}
+em{color:var(--ink)}
+small{font-size:.82em}
+sup{line-height:0}
+ul,ol{margin:0 0 1.1em; padding-left:1.4em}
+li{margin:.28em 0}
+hr{border:0; height:1px; background:var(--line); margin:2em 0}
+::selection{background:rgba(142,36,32,.20)}
+
+/* accesibilitate: focus & skip-link */
+:focus-visible{outline:3px solid var(--gold); outline-offset:2px; border-radius:3px}
+.skip-link{
+  position:absolute; left:12px; top:-60px; background:var(--wax); color:#F7EFD9;
+  padding:10px 16px; border-radius:var(--radius); font-family:var(--f-title);
+  letter-spacing:.04em; text-decoration:none; transition:top var(--t-fast) var(--ease);
+}
+.skip-link:focus{top:12px; z-index:60}
+.visually-hidden{
+  position:absolute!important; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
+}
+
+/* ---- bară de campanie (progres cuceriri), fixă sus ---- */
+.campaign-bar{position:fixed; inset:0 0 auto 0; height:5px; background:rgba(42,30,18,.14); z-index:50}
+.campaign-bar__fill{height:100%; width:0%; background:linear-gradient(90deg,var(--gold-soft),var(--gold)); box-shadow:0 0 8px rgba(181,134,46,.6); transition:width var(--t-slow) var(--ease)}
+
+/* HUD cuceriri (colț) */
+.hud{
+  position:fixed; top:14px; right:14px; z-index:50;
+  display:flex; align-items:center; gap:.5em;
+  background:linear-gradient(180deg,var(--parchment-2),var(--parchment-3));
+  border:1px solid var(--gold); border-radius:999px;
+  padding:.34em .8em .34em .55em; box-shadow:var(--shadow-soft);
+  font-family:var(--f-title); font-size:.82rem; letter-spacing:.03em; color:var(--ink);
+}
+.hud svg{width:20px; height:20px; flex:0 0 auto}
+.hud b{color:var(--wax); font-weight:700}
+@media (max-width:560px){ .hud{top:10px; right:10px; font-size:.74rem; padding:.28em .6em} }
+
+/* ---- HERO ---- */
+.hero{
+  max-width:var(--maxw); margin:0 auto; padding:clamp(2.4rem,6vw,5rem) clamp(1.1rem,4vw,3rem) clamp(1.6rem,3vw,2.4rem);
+  display:grid; grid-template-columns:1fr auto; gap:2rem; align-items:center;
+}
+.hero__eyebrow{
+  font-family:var(--f-mono); font-size:.78rem; letter-spacing:.34em; text-transform:uppercase;
+  color:var(--ink-soft); margin-bottom:1.1rem;
+}
+.hero__title{
+  font-size:clamp(2.8rem,5vw + 1.6rem,6.4rem); color:var(--wax); margin:0 0 .12em;
+  font-weight:800; line-height:.98; text-shadow:0 1px 0 rgba(247,239,217,.6);
+}
+.hero__subtitle{
+  font-family:var(--f-body); font-style:italic; font-size:clamp(1.1rem,.9rem + .9vw,1.6rem);
+  color:var(--ink-soft); margin:0 0 1.3rem; letter-spacing:.01em;
+}
+.hero__rule{display:flex; align-items:center; gap:1rem; margin:0 0 1.4rem; max-width:46ch}
+.hero__rule .ln{flex:1; height:2px; background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.hero__lead{max-width:54ch; font-size:1.08rem}
+.hero__cue{
+  margin-top:1.6rem; display:inline-flex; align-items:center; gap:.6em;
+  font-family:var(--f-mono); font-size:.8rem; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-soft);
+}
+.hero__cue svg{width:16px; height:22px; animation:bob 2.4s var(--ease) infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+.hero__compass{width:clamp(160px,22vw,260px); height:auto; justify-self:center}
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr; gap:1.2rem}
+  .hero__compass{width:160px; order:-1; justify-self:start}
+}
+
+/* drop-cap iluminat (wax) */
+.lead{position:relative}
+.lead::first-letter{
+  font-family:var(--f-title); font-weight:800; color:var(--wax);
+  float:left; font-size:3.5em; line-height:.74; padding:.06em .14em .02em 0; margin:.04em .1em 0 0;
+  text-shadow:1px 1px 0 var(--gold-soft);
+}
+
+/* ---- LAYOUT principal: TOC fix + conținut ---- */
+.layout{
+  max-width:var(--maxw); margin:0 auto; padding:0 clamp(1.1rem,4vw,3rem) 4rem;
+  display:grid; grid-template-columns:248px minmax(0,1fr); gap:clamp(1.4rem,3vw,3rem); align-items:start;
+}
+.layout__side{position:sticky; top:74px; align-self:start; min-width:0}
+.content{min-width:0}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr}
+  .layout__side{position:static; top:auto}
+}
+
+/* ---- CUPRINS ---- */
+.toc{
+  background:linear-gradient(180deg,var(--parchment-2),var(--parchment-3));
+  border:1px solid var(--line-strong); border-radius:var(--radius);
+  padding:1rem 1rem 1.1rem; box-shadow:var(--shadow-soft);
+}
+.toc__title{font-family:var(--f-title); text-transform:uppercase; letter-spacing:.14em; font-size:.8rem; color:var(--ink-soft); margin-bottom:.7rem; display:flex; align-items:center; gap:.5em}
+.toc__title svg{width:16px;height:16px}
+.toc__list{list-style:none; margin:0; padding:0; counter-reset:none}
+.toc__list li{margin:0}
+.toc__list a{
+  display:flex; align-items:center; gap:.6em; padding:.36em .4em; border-radius:4px;
+  color:var(--ink); text-decoration:none; font-size:.95rem; line-height:1.25;
+  transition:background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.toc__list a:hover{background:rgba(142,36,32,.10)}
+.toc__list a[aria-current="true"]{background:rgba(142,36,32,.16); color:var(--wax); font-weight:600}
+.toc__num{font-family:var(--f-title); color:var(--gold); font-size:.82rem; min-width:2.1em; text-align:right; letter-spacing:.02em}
+.toc__seal{margin-left:auto; width:13px; height:13px; flex:0 0 auto; opacity:.32; transition:opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease)}
+.toc__seal--done{opacity:1; transform:rotate(-6deg)}
+@media (max-width:980px){
+  .toc{margin-bottom:1.6rem}
+  details.toc-collapse > summary{cursor:pointer; list-style:none}
+}
+
+/* ---- SECȚIUNI ---- */
+.section{
+  padding:clamp(2.2rem,5vw,3.6rem) 0;
+  border-top:1px solid var(--line);
+  scroll-margin-top:84px;
+}
+.section:first-of-type{border-top:0}
+.section__head{display:flex; align-items:baseline; gap:.7em; margin-bottom:.4em; flex-wrap:wrap}
+.section__num{
+  font-family:var(--f-title); font-weight:800; color:var(--gold); font-size:clamp(1.4rem,1rem + 1.6vw,2.4rem);
+  line-height:1; letter-spacing:.02em;
+}
+.section__kicker{font-family:var(--f-mono); font-size:.74rem; letter-spacing:.26em; text-transform:uppercase; color:var(--ink-soft); display:block; margin-bottom:.5em}
+.section > p{max-width:68ch}
+.section h3{margin-top:1.7em}
+
+/* ---- PANOU / pergament îmbătrânit ---- */
+.panel{
+  background:linear-gradient(180deg,var(--parchment-2),var(--parchment-3));
+  border:1px solid var(--line-strong); border-radius:var(--radius);
+  padding:clamp(1rem,2.4vw,1.6rem); box-shadow:var(--shadow); position:relative; min-width:0;
+  margin:1.4em 0;
+}
+.panel::before{
+  content:""; position:absolute; inset:5px; border:1px solid rgba(181,134,46,.3); border-radius:3px; pointer-events:none;
+}
+.panel > :last-child{margin-bottom:0}
+.panel__title{font-family:var(--f-title); text-transform:uppercase; letter-spacing:.06em; color:var(--wax); font-size:1rem; margin:0 0 .7em; display:flex; align-items:center; gap:.55em}
+.panel__title svg{width:20px; height:20px; flex:0 0 auto}
+
+/* casete tematice (note ale strategului, avertismente, reguli) */
+.note{
+  border-left:4px solid var(--gold); background:rgba(181,134,46,.10);
+  padding:.85em 1.05em; border-radius:0 var(--radius) var(--radius) 0; margin:1.3em 0; font-style:italic;
+}
+.note--warn{border-left-color:var(--wax); background:rgba(142,36,32,.09)}
+.note--def{border-left-color:var(--indigo); background:rgba(60,80,102,.10); font-style:normal}
+.note__label{font-family:var(--f-title); font-style:normal; font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-soft); display:flex; align-items:center; gap:.5em; margin-bottom:.35em}
+.note__label svg{width:15px;height:15px}
+
+/* marginalia — „notele strategului" */
+.marginalia{
+  font-style:italic; color:var(--ink-soft); font-size:.92rem; line-height:1.5;
+  border-top:1px dashed var(--line-strong); border-bottom:1px dashed var(--line-strong);
+  padding:.6em 0; margin:1.2em 0;
+}
+@media (min-width:1180px){
+  .has-margin{position:relative}
+  .marginalia.float{
+    position:absolute; right:-220px; width:200px; top:0; border:0; border-left:1px dashed var(--line-strong);
+    padding:.2em 0 .2em 1em; margin:0;
+  }
+}
+
+/* ---- DIVIZOR auriu cu flourish ---- */
+.divider{display:flex; align-items:center; gap:1rem; margin:2.4em 0; color:var(--gold)}
+.divider .ln{flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.divider svg{width:40px; height:24px; flex:0 0 auto}
+
+/* ---- SIGILIU DE CEARĂ ---- */
+.seal{
+  --sz:74px; width:var(--sz); height:var(--sz); border-radius:50%; position:relative;
+  display:grid; place-items:center; flex:0 0 auto;
+  background:radial-gradient(circle at 38% 32%, var(--wax-hi), var(--wax) 46%, var(--wax-deep) 100%);
+  box-shadow:inset 0 2px 5px rgba(255,255,255,.28), inset 0 -5px 10px rgba(0,0,0,.42), 0 3px 7px rgba(42,30,18,.4);
+  color:#F3D9A0;
+}
+.seal::before{content:""; position:absolute; inset:7%; border-radius:50%; border:1.5px solid rgba(243,217,160,.5)}
+.seal svg{width:58%; height:58%}
+.seal--locked{
+  background:repeating-linear-gradient(45deg,#cdbf9e,#cdbf9e 4px,#c3b491 4px,#c3b491 8px);
+  box-shadow:inset 0 0 0 2px rgba(42,30,18,.18); color:var(--ink-soft);
+  border:2px dashed var(--line-strong);
+}
+.seal--locked::before{border-color:rgba(42,30,18,.18)}
+.seal--sm{--sz:42px}
+.seal--lg{--sz:104px}
+.seal--stamp{animation:stamp var(--t-slow) var(--ease) both}
+@keyframes stamp{0%{transform:scale(1.7) rotate(-14deg); opacity:0}60%{transform:scale(.92) rotate(-7deg); opacity:1}100%{transform:scale(1) rotate(-6deg)}}
+
+/* ---- BADGE / etichete de stare (culoare + iconiță + text) ---- */
+.badge{
+  display:inline-flex; align-items:center; gap:.4em; font-family:var(--f-mono);
+  font-size:.74rem; letter-spacing:.02em; padding:.2em .6em; border-radius:999px;
+  border:1px solid currentColor; line-height:1.3; white-space:nowrap;
+}
+.badge svg{width:13px; height:13px}
+.badge--wax{color:var(--wax); background:rgba(142,36,32,.10)}
+.badge--gold{color:#8a6418; background:rgba(181,134,46,.16)}
+.badge--verd{color:#33503f; background:rgba(76,107,91,.16)}
+.badge--indigo{color:#2c3e52; background:rgba(60,80,102,.16)}
+.badge--mute{color:var(--ink-soft); background:rgba(42,30,18,.08)}
+
+/* ---- BUTOANE ---- */
+.btn{
+  font-family:var(--f-title); letter-spacing:.05em; text-transform:uppercase; font-size:.82rem;
+  display:inline-flex; align-items:center; gap:.5em; cursor:pointer;
+  background:linear-gradient(180deg,var(--wax-hi),var(--wax)); color:#F7EFD9;
+  border:1px solid var(--wax-deep); border-radius:var(--radius); padding:.6em 1.05em;
+  box-shadow:var(--shadow-soft); transition:transform var(--t-fast) var(--ease), filter var(--t-fast) var(--ease);
+}
+.btn:hover{filter:brightness(1.07)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.5; cursor:not-allowed; filter:grayscale(.3)}
+.btn svg{width:16px; height:16px}
+.btn--ghost{background:transparent; color:var(--wax); border-color:var(--line-strong); box-shadow:none}
+.btn--ghost:hover{background:rgba(142,36,32,.10)}
+.btn--gold{background:linear-gradient(180deg,var(--gold-soft),var(--gold)); color:#2A1E12; border-color:#8a6418}
+.btn--sm{font-size:.72rem; padding:.42em .75em}
+.btn-row{display:flex; flex-wrap:wrap; gap:.55em; align-items:center; margin:1em 0}
+
+/* iconiță-buton (doar SVG) */
+.iconbtn{
+  display:inline-grid; place-items:center; width:40px; height:40px; cursor:pointer;
+  background:var(--parchment-2); border:1px solid var(--line-strong); border-radius:var(--radius);
+  color:var(--ink); transition:background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.iconbtn:hover{background:var(--parchment-3)}
+.iconbtn:active{transform:translateY(1px)}
+.iconbtn svg{width:18px; height:18px}
+.iconbtn[aria-pressed="true"]{background:var(--wax); color:#F7EFD9; border-color:var(--wax-deep)}
+
+/* ---- CONTROALE: slidere etc. ---- */
+.control{display:flex; flex-direction:column; gap:.3em; font-size:.9rem; min-width:0}
+.control label{font-family:var(--f-mono); font-size:.74rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); display:flex; justify-content:space-between; gap:1em}
+.control output{font-family:var(--f-mono); color:var(--wax); font-weight:600}
+input[type=range]{
+  -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:999px;
+  background:linear-gradient(90deg,var(--gold) 0%,var(--gold) var(--p,40%),var(--parchment-3) var(--p,40%)); cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:radial-gradient(circle at 38% 32%,var(--wax-hi),var(--wax) 60%,var(--wax-deep)); border:2px solid #F3D9A0; box-shadow:var(--shadow-soft)}
+input[type=range]::-moz-range-thumb{width:18px; height:18px; border-radius:50%; background:var(--wax); border:2px solid #F3D9A0}
+input[type=range]:focus-visible{outline-offset:6px}
+
+/* ---- TABLOU DE BORD pentru widget-uri ---- */
+.lab{
+  background:linear-gradient(180deg,var(--parchment-2),var(--parchment-3));
+  border:1px solid var(--line-strong); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:clamp(.9rem,2.2vw,1.4rem); margin:1.6em 0; position:relative; min-width:0;
+}
+.lab__bar{display:flex; flex-wrap:wrap; align-items:center; gap:.6em 1.2em; margin-bottom:1em}
+.lab__title{font-family:var(--f-title); text-transform:uppercase; letter-spacing:.06em; color:var(--wax); font-size:1rem; display:flex; align-items:center; gap:.55em; margin:0 auto 0 0}
+.lab__title svg{width:20px; height:20px}
+.lab__stage{position:relative; min-width:0}
+.lab__readout{display:flex; flex-wrap:wrap; gap:.5em .9em; font-family:var(--f-mono); font-size:.82rem; color:var(--ink); margin-top:.8em}
+.lab__readout .k{color:var(--ink-soft)}
+.lab__readout .v{color:var(--wax); font-weight:600}
+
+/* SVG responsiv peste tot */
+svg{max-width:100%; height:auto}
+.svg-stage{width:100%; height:auto; display:block; overflow:visible}
+
+/* status live, fără layout shift */
+.statusline{min-height:1.5em; font-family:var(--f-mono); font-size:.82rem; color:var(--ink-soft)}
+
+/* ---- COD: tab-uri + bloc ---- */
+.code{margin:1.4em 0; border:1px solid var(--line-strong); border-radius:var(--radius); overflow:hidden; background:#241a10; box-shadow:var(--shadow)}
+.code__tabs{display:flex; gap:0; background:#1c140c; border-bottom:1px solid rgba(181,134,46,.3); flex-wrap:wrap}
+.code__tab{
+  font-family:var(--f-title); letter-spacing:.05em; text-transform:uppercase; font-size:.74rem;
+  background:transparent; color:#cdbf9e; border:0; padding:.6em 1.1em; cursor:pointer; border-bottom:2px solid transparent;
+}
+.code__tab[aria-selected="true"]{color:#F3D9A0; border-bottom-color:var(--gold)}
+.code__tab:hover{color:#F3D9A0}
+.code__copy{margin-left:auto; align-self:center; margin-right:.5em}
+.code__panel{margin:0; padding:1em 1.15em; overflow:auto; max-width:100%}
+.code__panel[hidden]{display:none}
+pre,code,kbd{font-family:var(--f-mono)}
+.code pre{margin:0; color:#EDE3CC; font-size:.86rem; line-height:1.62; white-space:pre; tab-size:2}
+kbd{background:var(--parchment-3); border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:4px; padding:.05em .45em; font-size:.82em; color:var(--ink)}
+/* colorare sintaxă blândă (clase aplicate manual) */
+.tk-kw{color:#D98C3F}        /* cuvinte cheie */
+.tk-ty{color:#9FBFA6}        /* tipuri */
+.tk-fn{color:#E6C75A}        /* funcții */
+.tk-num{color:#C98AA6}       /* numere */
+.tk-str{color:#9FB7CF}       /* șiruri */
+.tk-cm{color:#8a7c63; font-style:italic} /* comentarii */
+.tk-op{color:#cdbf9e}
+
+/* ---- TABELE ---- */
+.table-wrap{overflow-x:auto; margin:1.4em 0; border:1px solid var(--line-strong); border-radius:var(--radius); box-shadow:var(--shadow-soft)}
+table{border-collapse:collapse; width:100%; min-width:520px; background:var(--parchment-2)}
+caption{caption-side:top; text-align:left; font-family:var(--f-title); text-transform:uppercase; letter-spacing:.05em; color:var(--wax); padding:.7em .9em; font-size:.95rem}
+th,td{padding:.6em .8em; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; font-size:.92rem}
+thead th{background:var(--parchment-3); font-family:var(--f-title); text-transform:uppercase; letter-spacing:.04em; font-size:.74rem; color:var(--ink-soft)}
+tbody tr:hover{background:rgba(181,134,46,.08)}
+td code, p code, li code{background:rgba(42,30,18,.07); padding:.05em .4em; border-radius:4px; font-size:.86em}
+
+/* ---- GLOSAR ---- */
+.glossary{display:grid; gap:.1em}
+.glossary dt{font-family:var(--f-title); color:var(--wax); letter-spacing:.02em; margin-top:.9em; font-size:1rem}
+.glossary dd{margin:.1em 0 .2em; color:var(--ink)}
+
+/* ---- HARTA CAMPANIEI (gamificare) ---- */
+.campaign{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:1.4rem; align-items:start}
+@media (max-width:820px){ .campaign{grid-template-columns:1fr} }
+.campaign__map{background:linear-gradient(180deg,#efe2c2,#e3d2a8); border:1px solid var(--line-strong); border-radius:var(--radius); box-shadow:var(--shadow); padding:.6rem}
+.campaign__legend{display:flex; flex-direction:column; gap:.7em}
+.progressbar{height:14px; border-radius:999px; background:var(--parchment-3); border:1px solid var(--line-strong); overflow:hidden; box-shadow:inset 0 1px 2px rgba(42,30,18,.2)}
+.progressbar__fill{height:100%; width:0%; background:linear-gradient(90deg,var(--gold-soft),var(--gold)); transition:width var(--t-slow) var(--ease)}
+.conquest-list{list-style:none; margin:0; padding:0; display:grid; gap:.35em}
+.conquest-list li{display:flex; align-items:center; gap:.55em; font-size:.9rem; color:var(--ink-soft)}
+.conquest-list li.done{color:var(--ink)}
+.conquest-list .dot{width:14px; height:14px; flex:0 0 auto}
+
+/* quiz */
+.quiz__q{font-weight:600; margin:.2em 0 .7em}
+.quiz__opts{display:grid; gap:.5em; margin:0 0 .8em; padding:0; list-style:none}
+.opt{
+  display:flex; gap:.6em; align-items:flex-start; text-align:left; width:100%;
+  background:var(--parchment); border:1px solid var(--line-strong); border-radius:var(--radius);
+  padding:.6em .8em; cursor:pointer; font:inherit; color:var(--ink); transition:background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.opt:hover{background:rgba(181,134,46,.10)}
+.opt .mk{flex:0 0 auto; width:20px; height:20px; margin-top:1px}
+.opt--correct{border-color:var(--verdigris); background:rgba(76,107,91,.16)}
+.opt--wrong{border-color:var(--wax); background:rgba(142,36,32,.12)}
+.opt[disabled]{cursor:default}
+.feedback{min-height:1.4em; font-size:.92rem; margin:.4em 0}
+.feedback--ok{color:#33503f}
+.feedback--no{color:var(--wax)}
+
+/* fâșie de teritoriu (vectorul) + noduri arbore — stiluri comune */
+.cell-label{font-family:var(--f-mono); font-size:13px; fill:var(--ink)}
+.region-border{stroke:var(--gold); stroke-width:1.5; fill:none}
+.dash-route{stroke:var(--ink-soft); stroke-width:1.4; stroke-dasharray:3 4; fill:none; opacity:.7}
+
+/* tooltip simplu */
+[data-tip]{position:relative}
+
+/* ---- COLOFON ---- */
+.colophon{
+  max-width:var(--maxw); margin:0 auto; padding:3rem clamp(1.1rem,4vw,3rem) 4rem;
+  border-top:2px solid var(--gold);
+}
+.colophon__grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:2rem}
+.colophon h2{color:var(--wax)}
+.colophon a{word-break:break-word}
+.authors{font-family:var(--f-title); font-size:1.2rem; color:var(--ink); letter-spacing:.03em}
+.spqr{display:flex; align-items:center; gap:.6em; font-family:var(--f-title); letter-spacing:.3em; color:var(--gold); margin-top:1.4em}
+.spqr svg{width:26px; height:26px}
+
+/* ---- utilitare ---- */
+.stack{display:flex; flex-direction:column; gap:1rem}
+.cluster{display:flex; flex-wrap:wrap; gap:1rem}
+.grid-2{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:1.2rem}
+.muted{color:var(--ink-soft)}
+.center{text-align:center}
+.nowrap{white-space:nowrap}
+.fade-in{opacity:0; transform:translateY(14px)}
+.fade-in.in{opacity:1; transform:none; transition:opacity var(--t-slow) var(--ease), transform var(--t-slow) var(--ease)}
+
+/* ---- prefers-reduced-motion: sari la starea finală ---- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important; animation-iteration-count:1!important; transition-duration:.001ms!important; scroll-behavior:auto!important}
+  html{scroll-behavior:auto}
+  .fade-in{opacity:1; transform:none}
+  .hero__cue svg{animation:none}
+}
+
+/* loc rezervat pentru stiluri specifice fiecărui feature (injectate mai jos) */
+
+/* ---- SCROLLYTELLING ---- */
+.scrolly{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:1.5rem; margin:1.4em 0}
+.scrolly__graphic{position:sticky; top:80px; align-self:start; background:linear-gradient(180deg,#efe2c2,#e3d2a8); border:1px solid var(--line-strong); border-radius:var(--radius); box-shadow:var(--shadow); padding:.8rem; min-width:0}
+.scrolly__steps{display:flex; flex-direction:column; gap:42vh; padding:18vh 0}
+.scrolly__step{background:linear-gradient(180deg,var(--parchment-2),var(--parchment-3)); border:1px solid var(--line); border-left:4px solid var(--line-strong); border-radius:0 var(--radius) var(--radius) 0; padding:.9em 1.1em; opacity:.45; transform:translateY(8px); transition:opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease), border-color var(--t-med) var(--ease); box-shadow:var(--shadow-soft)}
+.scrolly__step h4{margin:0 0 .3em; color:var(--ink-soft)}
+.scrolly__step.active{opacity:1; transform:none; border-left-color:var(--wax)}
+.scrolly__step.active h4{color:var(--wax)}
+@media (max-width:820px){
+  .scrolly{grid-template-columns:1fr}
+  .scrolly__graphic{position:sticky; top:60px}
+  .scrolly__steps{gap:30vh; padding:8vh 0}
+}
+@media (prefers-reduced-motion:reduce){
+  .scrolly__steps{gap:1rem; padding:1rem 0}
+  .scrolly__step{opacity:1; transform:none}
+}
+
+/* ---- STIVA DE APELURI + COD SINCRONIZAT ---- */
+.split2{display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:1rem; align-items:start}
+@media (max-width:720px){ .split2{grid-template-columns:1fr} }
+.callstack{font-family:var(--f-mono); font-size:.78rem; background:#241a10; color:#cdbf9e; border-radius:var(--radius); padding:.6em; min-height:120px; display:flex; flex-direction:column-reverse; gap:3px; overflow:auto; max-height:240px}
+.callstack__frame{background:rgba(181,134,46,.12); border-left:3px solid var(--gold); padding:.25em .5em; border-radius:3px; white-space:nowrap}
+.callstack__frame.top{background:rgba(178,58,51,.22); border-left-color:var(--wax-hi); color:#F3D9A0}
+.callstack__empty{color:#8a7c63; font-style:italic; align-self:center; margin:auto}
+.codeview{font-family:var(--f-mono); font-size:.78rem; background:#1c140c; color:#cdbf9e; border-radius:var(--radius); padding:.6em .2em; overflow:auto; max-height:260px; line-height:1.7}
+.codeview .ln{display:block; padding:0 .8em; border-left:3px solid transparent; white-space:pre}
+.codeview .ln.active{background:rgba(181,134,46,.18); border-left-color:var(--gold); color:#F3D9A0}
+
+/* ---- controale pe rânduri ---- */
+.wrow{display:flex; flex-wrap:wrap; gap:.7em 1.1em; align-items:flex-end}
+.wrow .control{flex:1 1 150px}
+
+/* ---- CURSĂ (race) ---- */
+.lane{margin:.7em 0}
+.lane__head{display:flex; justify-content:space-between; font-family:var(--f-mono); font-size:.78rem; margin-bottom:.25em}
+.lane__track{height:22px; border-radius:999px; background:var(--parchment-3); border:1px solid var(--line-strong); overflow:hidden; position:relative}
+.lane__fill{height:100%; width:0%; transition:width var(--t-med) linear; display:flex; align-items:center; justify-content:flex-end; padding-right:.4em; color:#F7EFD9; font-family:var(--f-mono); font-size:.72rem}
+.lane__fill--brute{background:linear-gradient(90deg,#a35,#8E2420)}
+.lane__fill--dei{background:linear-gradient(90deg,#5a7d6a,#4C6B5B)}
+
+/* ---- BIȚI (exponențiere) ---- */
+.bits{display:flex; flex-wrap:wrap; gap:.3em; font-family:var(--f-mono)}
+.bit{width:34px; height:40px; display:grid; place-items:center; border:1px solid var(--line-strong); border-radius:4px; background:var(--parchment); font-weight:600; position:relative; transition:background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease)}
+.bit small{position:absolute; top:-1.35em; font-size:.6rem; color:var(--ink-soft)}
+.bit.one{background:rgba(181,134,46,.28); border-color:var(--gold)}
+.bit.active{transform:translateY(-3px); box-shadow:0 3px 8px rgba(142,36,32,.4); border-color:var(--wax); background:rgba(178,58,51,.2)}
+.powsteps{font-family:var(--f-mono); font-size:.82rem; display:grid; gap:.25em; margin-top:.6em}
+.powsteps .row{display:flex; gap:.6em; padding:.2em .4em; border-radius:4px}
+.powsteps .row.used{background:rgba(76,107,91,.16)}
+.powsteps .tag{color:var(--ink-soft)}
+
+/* ---- HANOI ---- */
+.scoreline{font-family:var(--f-title); letter-spacing:.04em; color:var(--wax)}
+
+/* ---- HARTA CAMPANIEI: grilă de provincii ---- */
+.provinces{display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:.7rem}
+.province{position:relative; aspect-ratio:1/1; border-radius:var(--radius); border:1.5px solid var(--line-strong); background:linear-gradient(180deg,#e9dab6,#ddc99e); display:grid; place-items:center; text-align:center; padding:.4rem; overflow:hidden}
+.province__name{font-family:var(--f-mono); font-size:.64rem; letter-spacing:.02em; color:var(--ink-soft); line-height:1.2}
+.province.done{border-color:var(--wax)}
+.province .seal{--sz:54px; position:absolute}
+.province__name{position:relative; z-index:2; align-self:end}
+
+/* ---- evidențiere segment (folosit de mai multe widget-uri) ---- */
+.seg-hi{outline:2px dashed var(--wax); outline-offset:2px}
+
+/* respectă reduced-motion pentru tranzițiile barelor/cursei */
+@media (prefers-reduced-motion:reduce){
+  .lane__fill{transition:none}
+  .scrolly__graphic{position:static}
+}
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#continut">Sari la conținut</a>
+
+<!-- textură de pergament -->
+<svg class="grain" aria-hidden="true" focusable="false">
+  <filter id="grainFilter"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#grainFilter)"/>
+</svg>
+
+<!-- bara de progres a campaniei -->
+<div class="campaign-bar" aria-hidden="true"><div class="campaign-bar__fill" id="campaignFill"></div></div>
+
+<!-- HUD cuceriri -->
+<div class="hud" role="status" aria-live="polite" aria-label="Progresul cuceririlor">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#8E2420" stroke="#6E1A17" stroke-width="1.5"/><path d="M12 6l1.4 2.9 3.2.5-2.3 2.2.6 3.2L12 15.6 9.1 17.1l.6-3.2-2.3-2.2 3.2-.5z" fill="#F3D9A0"/></svg>
+  <span>Cuceriri <b id="hudCount">0</b>/<span id="hudTotal">10</span></span>
+</div>
+
+<!-- ============================ HERO ============================ -->
+<header class="hero" id="top">
+  <div class="hero__inner">
+    <div class="hero__eyebrow">Informatică · Clasa a XI-a · Mate-Info</div>
+    <h1 class="hero__title">Divide et Impera</h1>
+    <p class="hero__subtitle">Manual de strategie — „dezbină și stăpânește”</p>
+    <div class="hero__rule"><span class="ln"></span></div>
+    <p class="hero__lead lead">Roma nu a cucerit lumea dintr-o singură bătălie, ci împărțind teritoriul în provincii, supunând fiecare regiune în parte și unind apoi totul într-un imperiu. Aceasta este și inima paradigmei <em>Divide et Impera</em>: împarți problema, rezolvi recursiv fiecare bucată și combini rezultatele. În acest manual, fiecare algoritm este o campanie.</p>
+    <a class="hero__cue" href="#continut">
+      <svg viewBox="0 0 16 22" aria-hidden="true"><path d="M8 1v17M3 13l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Începe campania
+    </a>
+  </div>
+  <!-- trandafirul vânturilor / compas -->
+  <svg class="hero__compass" viewBox="0 0 240 240" role="img" aria-label="Trandafirul vânturilor">
+    <circle cx="120" cy="120" r="112" fill="none" stroke="#B5862E" stroke-width="2"/>
+    <circle cx="120" cy="120" r="100" fill="none" stroke="#B5862E" stroke-width="1" opacity=".6"/>
+    <g stroke="#5A4A36" stroke-width="1" opacity=".5">
+      <circle cx="120" cy="120" r="74" fill="none"/><circle cx="120" cy="120" r="40" fill="none"/>
+    </g>
+    <!-- stea în 8 colțuri -->
+    <g>
+      <polygon points="120,18 132,108 120,120 108,108" fill="#8E2420"/>
+      <polygon points="120,222 108,132 120,120 132,132" fill="#5A4A36"/>
+      <polygon points="18,120 108,108 120,120 108,132" fill="#5A4A36"/>
+      <polygon points="222,120 132,132 120,120 132,108" fill="#8E2420"/>
+      <polygon points="49,49 112,112 120,120 108,108" fill="#B5862E" opacity=".9"/>
+      <polygon points="191,191 128,128 120,120 132,132" fill="#B5862E" opacity=".9"/>
+      <polygon points="191,49 128,112 120,120 112,108" fill="#B5862E" opacity=".7"/>
+      <polygon points="49,191 112,128 120,120 108,132" fill="#B5862E" opacity=".7"/>
+    </g>
+    <circle cx="120" cy="120" r="9" fill="#8E2420" stroke="#F3D9A0" stroke-width="1.5"/>
+    <text x="120" y="14" text-anchor="middle" font-family="Cinzel,serif" font-size="15" fill="#8E2420" font-weight="700">N</text>
+    <text x="120" y="236" text-anchor="middle" font-family="Cinzel,serif" font-size="13" fill="#5A4A36">S</text>
+    <text x="232" y="125" text-anchor="middle" font-family="Cinzel,serif" font-size="13" fill="#5A4A36">E</text>
+    <text x="9" y="125" text-anchor="middle" font-family="Cinzel,serif" font-size="13" fill="#5A4A36">V</text>
+  </svg>
+</header>
+
+<!-- ============================ LAYOUT ============================ -->
+<div class="layout" id="continut">
+
+  <!-- CUPRINS fix -->
+  <aside class="layout__side">
+    <nav class="toc" aria-label="Cuprinsul manualului">
+      <div class="toc__title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="#5A4A36" stroke-width="1.5"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#5A4A36" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Cuprins
+      </div>
+      <ol class="toc__list" id="tocList">
+        <li><a href="#sec-1"  data-conq="recursion-tree"><span class="toc__num">I</span><span>Metoda Divide et Impera</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-2"  data-conq="binary-search"><span class="toc__num">II</span><span>Căutarea binară</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-3"  data-conq="minmax"><span class="toc__num">III</span><span>Min/Max simultan</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-4"  data-conq="merge-sort"><span class="toc__num">IV</span><span>Sortarea prin interclasare</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-5"  data-conq="quicksort"><span class="toc__num">V</span><span>Quicksort</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-6"  data-conq="fast-pow"><span class="toc__num">VI</span><span>Exponențiere logaritmică</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-7"  data-conq="hanoi"><span class="toc__num">VII</span><span>Turnul din Hanoi</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-8"  data-conq="master"><span class="toc__num">VIII</span><span>Analiza complexității</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-9"  data-conq="quiz"><span class="toc__num">IX</span><span>Probleme</span><svg class="toc__seal" data-seal viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#8E2420"/></svg></a></li>
+        <li><a href="#sec-10"><span class="toc__num">X</span><span>Colofon</span></a></li>
+      </ol>
+      <div class="divider" style="margin:1rem 0 .4rem"><span class="ln"></span><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h12M26 12h12" stroke="#B5862E" stroke-width="1.5"/><circle cx="20" cy="12" r="3" fill="none" stroke="#B5862E" stroke-width="1.5"/></svg><span class="ln"></span></div>
+      <a class="btn btn--ghost btn--sm" href="#sec-campaign" style="width:100%; justify-content:center">Harta cuceririlor</a>
+    </nav>
+  </aside>
+
+  <!-- CONȚINUT -->
+  <main class="content">
+    <!-- ============== I. METODA DIVIDE ET IMPERA ============== -->
+    <section class="section" id="sec-1" aria-labelledby="t-sec-1">
+      <div class="section__head">
+        <span class="section__num">I</span>
+        <h2 id="t-sec-1" style="margin:0">Metoda Divide et Impera</h2>
+      </div>
+      <span class="section__kicker">Strategia fundamentală a campaniei</span>
+
+      <p class="lead"><strong>Divide et Impera</strong> („dezbină și stăpânește”) este o metodă de proiectare a algoritmilor în care o problemă este rezolvată <em>împărțind-o în subprobleme mai mici de același tip</em>, rezolvând recursiv fiecare subproblemă și apoi <em>combinând</em> soluțiile parțiale într-o soluție pentru problema inițială. Un general roman nu cucerește o provincie întreagă dintr-o singură lovitură: o împarte în regiuni, supune fiecare regiune și apoi unește totul sub același stindard.</p>
+
+      <div class="panel fade-in" aria-label="Cele trei faze">
+        <div class="panel__title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 8l9-5 9 5M3 16l9 5 9-5" fill="none" stroke="#8E2420" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          Cele trei faze ale oricărei campanii
+        </div>
+        <div class="grid-2">
+          <div>
+            <h4><span style="color:var(--wax)">1.</span> Divide</h4>
+            <p class="muted" style="margin:0">Împarte problema <code>P</code> de dimensiune <code>n</code> în câteva subprobleme independente, de obicei de dimensiune <code>n/b</code> (de exemplu, două jumătăți). <em>Împarți teritoriul.</em></p>
+          </div>
+          <div>
+            <h4><span style="color:var(--wax)">2.</span> Stăpânește (rezolvă)</h4>
+            <p class="muted" style="margin:0">Rezolvă fiecare subproblemă <strong>recursiv</strong>. Dacă subproblema e destul de mică, o rezolvi direct. <em>Cucerești fiecare regiune.</em></p>
+          </div>
+          <div>
+            <h4><span style="color:var(--wax)">3.</span> Combină</h4>
+            <p class="muted" style="margin:0">Unește soluțiile subproblemelor într-o soluție pentru <code>P</code>. Aici se face „munca de unificare” (de exemplu, interclasarea). <em>Unifici imperiul.</em></p>
+          </div>
+        </div>
+      </div>
+
+      <h3>Schema recursivă generică</h3>
+      <p>Aproape orice algoritm Divide et Impera respectă același tipar. Observă cazul de bază (problema elementară) și cele trei faze:</p>
+
+      <div class="code" data-code aria-label="Schema generică Divide et Impera">
+        <div class="code__tabs" role="tablist" aria-label="Limbaj">
+          <button class="code__tab" role="tab" aria-selected="true" id="tab-schema-pseudo" aria-controls="p-schema-pseudo">Pseudocod</button>
+          <button class="code__tab" role="tab" aria-selected="false" id="tab-schema-cpp" aria-controls="p-schema-cpp">C++</button>
+          <button class="code__copy iconbtn btn--sm" type="button" data-copy aria-label="Copiază codul" title="Copiază codul"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 16V4a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        </div>
+        <pre class="code__panel" role="tabpanel" id="p-schema-pseudo" aria-labelledby="tab-schema-pseudo"><code><span class="tk-kw">funcție</span> <span class="tk-fn">DivideEtImpera</span>(P):
+    <span class="tk-kw">dacă</span> dimensiune(P) ≤ prag <span class="tk-kw">atunci</span>
+        <span class="tk-cm">// cazul de bază: problema elementară</span>
+        <span class="tk-kw">returnează</span> <span class="tk-fn">rezolvăDirect</span>(P)
+    <span class="tk-kw">altfel</span>
+        (P₁, P₂, …, P_a) ← <span class="tk-fn">împarte</span>(P)        <span class="tk-cm">// DIVIDE</span>
+        <span class="tk-kw">pentru</span> fiecare Pᵢ:
+            Sᵢ ← <span class="tk-fn">DivideEtImpera</span>(Pᵢ)         <span class="tk-cm">// STĂPÂNEȘTE</span>
+        S ← <span class="tk-fn">combină</span>(S₁, …, S_a)             <span class="tk-cm">// COMBINĂ</span>
+        <span class="tk-kw">returnează</span> S</code></pre>
+        <pre class="code__panel" role="tabpanel" id="p-schema-cpp" aria-labelledby="tab-schema-cpp" hidden><code><span class="tk-ty">template</span>&lt;<span class="tk-kw">class</span> <span class="tk-ty">T</span>&gt;
+<span class="tk-ty">Sol</span> <span class="tk-fn">divideEtImpera</span>(<span class="tk-ty">Problema</span> P) {
+    <span class="tk-kw">if</span> (P.<span class="tk-fn">mica</span>())                 <span class="tk-cm">// cazul de bază</span>
+        <span class="tk-kw">return</span> <span class="tk-fn">rezolvaDirect</span>(P);
+    <span class="tk-kw">auto</span> parti = <span class="tk-fn">imparte</span>(P);       <span class="tk-cm">// DIVIDE</span>
+    <span class="tk-ty">vector</span>&lt;<span class="tk-ty">Sol</span>&gt; s;
+    <span class="tk-kw">for</span> (<span class="tk-kw">auto</span>&amp; Pi : parti)
+        s.<span class="tk-fn">push_back</span>(<span class="tk-fn">divideEtImpera</span>(Pi)); <span class="tk-cm">// STĂPÂNEȘTE</span>
+    <span class="tk-kw">return</span> <span class="tk-fn">combina</span>(s);            <span class="tk-cm">// COMBINĂ</span>
+}</code></pre>
+      </div>
+
+      <div class="note note--def">
+        <div class="note__label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5M12 7.5v.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Problema elementară (cazul de bază)</div>
+        Recursivitatea trebuie să se oprească. <strong>Cazul de bază</strong> este cea mai mică instanță, pe care o rezolvăm direct, fără a mai împărți: un vector cu un singur element este deja sortat; <code>x⁰ = 1</code>; un turn Hanoi cu 0 discuri nu necesită nicio mutare. Fără un caz de bază corect, „campania” nu se termină niciodată (recursie infinită).
+      </div>
+
+      <h3>Când se aplică — și când nu</h3>
+      <p>Cheia este ca subproblemele să fie <strong>independente</strong>: rezolvarea uneia nu depinde de rezultatul celeilalte. Atunci le putem cuceri separat și combina la final.</p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Divide et Impera față de alte paradigme</caption>
+          <thead><tr><th scope="col">Paradigmă</th><th scope="col">Idee</th><th scope="col">Subprobleme</th><th scope="col">Când o preferi</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Divide et Impera</strong></td><td>Împarte, rezolvă recursiv, combină</td><td><strong>Independente</strong>, nu se suprapun</td><td>Problema se sparge natural în bucăți de același tip (sortare, căutare, putere)</td></tr>
+            <tr><td>Forță brută</td><td>Încearcă toate variantele</td><td>—</td><td>Doar pentru <code>n</code> mic sau ca referință de corectitudine</td></tr>
+            <tr><td>Greedy (lacom)</td><td>Alege optimul local la fiecare pas</td><td>O singură secvență de decizii</td><td>Când alegerea locală duce sigur la optimul global</td></tr>
+            <tr><td>Programare dinamică</td><td>Împarte, dar memorează</td><td><strong>Se suprapun</strong> (se repetă)</td><td>Când aceleași subprobleme reapar (ex.: Fibonacci, rucsac)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="marginalia"><strong>Nota strategului:</strong> dacă subproblemele se <em>repetă</em> (se suprapun), Divide et Impera recalculează inutil aceleași lucruri — acolo intervine programarea dinamică, care „ține minte” regiunile deja cucerite. D&I pur strălucește când fiecare regiune e cucerită o singură dată.</p>
+
+      <div class="divider"><span class="ln"></span><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h11M27 12h11" stroke="#B5862E" stroke-width="1.5"/><path d="M20 5l3 7-3 7-3-7z" fill="#B5862E"/></svg><span class="ln"></span></div>
+
+      <!-- SCROLLYTELLING: cum se împarte și se cucerește un teritoriu -->
+      <h3>Lecția campaniei: cum cucerești un teritoriu</h3>
+      <p>Derulează lent. Provincia se va împărți, fiecare regiune va fi cucerită, apoi imperiul se va uni la loc.</p>
+      <div class="scrolly" id="scrolly-divide" data-scrolly>
+        <div class="scrolly__graphic">
+          <svg class="svg-stage" id="scrollySvg" viewBox="0 0 600 320" role="img" aria-label="Animație: împărțirea și cucerirea unui teritoriu">
+            <text x="300" y="170" text-anchor="middle" font-family="EB Garamond,serif" fill="#5A4A36">Derulează pentru a începe campania…</text>
+          </svg>
+          <p class="statusline" id="scrollyStatus" aria-live="polite"></p>
+        </div>
+        <div class="scrolly__steps">
+          <div class="scrolly__step" data-step="0"><h4>0 · Teritoriul inițial</h4><p>O provincie întreagă (problema de dimensiune <code>n</code>) e prea mare pentru a fi cucerită dintr-o dată.</p></div>
+          <div class="scrolly__step" data-step="1"><h4>1 · Divide</h4><p>Tragem o graniță și împărțim teritoriul în două regiuni de dimensiune <code>n/2</code>.</p></div>
+          <div class="scrolly__step" data-step="2"><h4>2 · Divide din nou</h4><p>Fiecare regiune se împarte mai departe, recursiv, până la regiuni elementare (cazul de bază).</p></div>
+          <div class="scrolly__step" data-step="3"><h4>3 · Stăpânește</h4><p>Regiunile elementare se cuceresc imediat — sunt deja „rezolvate”. Sigiliul de ceară marchează cucerirea.</p></div>
+          <div class="scrolly__step" data-step="4"><h4>4 · Combină</h4><p>Urcăm înapoi în arbore, unind regiunile cucerite. La final, întregul imperiu e unificat.</p></div>
+        </div>
+      </div>
+
+      <!-- FEATURE 1: arbore de recurență sincronizat cu vectorul -->
+      <h3>Laborator I · Arborele de recurență</h3>
+      <p>Aici vezi inima metodei: o „fâșie de teritoriu” (vectorul) se împarte cu borduri, iar <strong>arborele de recurență crește sincron</strong>. Faza de combinare animă urcarea înapoi. <strong>Click pe orice nod</strong> evidențiază segmentul corespunzător din vector.</p>
+      <div class="lab" id="lab-rectree" data-conquer="recursion-tree">
+        <div class="lab__bar">
+          <span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.5" fill="#8E2420"/><circle cx="6" cy="13" r="2.5" fill="#4C6B5B"/><circle cx="18" cy="13" r="2.5" fill="#4C6B5B"/><path d="M12 6.5 7 11M12 6.5 17 11" stroke="#5A4A36" stroke-width="1.4"/></svg>Arborele de recurență</span>
+        </div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+      <p class="marginalia"><strong>Nota strategului:</strong> înălțimea arborelui este <code>log₂ n</code> — de atâtea ori poți înjumătăți teritoriul până rămâi cu regiuni de un singur oraș.</p>
+    </section>
+
+    <!-- ============== II. CĂUTAREA BINARĂ ============== -->
+    <section class="section" id="sec-2" aria-labelledby="t-sec-2">
+      <div class="section__head">
+        <span class="section__num">II</span>
+        <h2 id="t-sec-2" style="margin:0">Căutarea binară</h2>
+      </div>
+      <span class="section__kicker">Cucerește un vector sortat în <code style="text-transform:none">O(log n)</code></span>
+
+      <p class="lead">Pe un <strong>vector sortat</strong>, nu trebuie să cercetăm fiecare element. Comparăm valoarea căutată cu elementul din mijloc: dacă e mai mare, abandonăm definitiv jumătatea din stânga; dacă e mai mică, abandonăm jumătatea din dreapta. La fiecare pas <strong>înjumătățim teritoriul de căutare</strong> — exact ca un cercetaș care întreabă „la nord sau la sud de acest reper?” și aruncă jumătate din hartă.</p>
+
+      <div class="note">
+        <div class="note__label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 10v4M12 16.5v.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Condiția esențială</div>
+        Căutarea binară funcționează <strong>doar pe date sortate</strong> (sau, mai general, pe o proprietate monotonă). Pe un vector nesortat, mijlocul nu-ți spune nimic despre unde se află valoarea.
+      </div>
+
+      <div class="code" data-code aria-label="Căutare binară: pseudocod și C++">
+        <div class="code__tabs" role="tablist" aria-label="Limbaj">
+          <button class="code__tab" role="tab" aria-selected="true" id="tab-bs-pseudo" aria-controls="p-bs-pseudo">Pseudocod</button>
+          <button class="code__tab" role="tab" aria-selected="false" id="tab-bs-cpp" aria-controls="p-bs-cpp">C++</button>
+          <button class="code__copy iconbtn btn--sm" type="button" data-copy aria-label="Copiază codul" title="Copiază codul"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 16V4a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        </div>
+        <pre class="code__panel" role="tabpanel" id="p-bs-pseudo" aria-labelledby="tab-bs-pseudo"><code><span class="tk-cm">// v[0..n-1] sortat crescător; întoarce poziția lui x sau -1</span>
+<span class="tk-kw">funcție</span> <span class="tk-fn">cautareBinara</span>(v, n, x):
+    st ← <span class="tk-num">0</span>;  dr ← n - <span class="tk-num">1</span>
+    <span class="tk-kw">cât timp</span> st ≤ dr:
+        m ← st + (dr - st) <span class="tk-kw">div</span> <span class="tk-num">2</span>      <span class="tk-cm">// mijlocul</span>
+        <span class="tk-kw">dacă</span> v[m] = x <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span> m
+        <span class="tk-kw">altfel dacă</span> v[m] &lt; x <span class="tk-kw">atunci</span> st ← m + <span class="tk-num">1</span>  <span class="tk-cm">// dreapta</span>
+        <span class="tk-kw">altfel</span> dr ← m - <span class="tk-num">1</span>                  <span class="tk-cm">// stânga</span>
+    <span class="tk-kw">returnează</span> -<span class="tk-num">1</span>
+
+<span class="tk-cm">// Varianta recursivă (Divide et Impera, fără combinare)</span>
+<span class="tk-kw">funcție</span> <span class="tk-fn">cautRec</span>(v, st, dr, x):
+    <span class="tk-kw">dacă</span> st &gt; dr <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span> -<span class="tk-num">1</span>   <span class="tk-cm">// caz de bază</span>
+    m ← st + (dr - st) <span class="tk-kw">div</span> <span class="tk-num">2</span>
+    <span class="tk-kw">dacă</span> v[m] = x <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span> m
+    <span class="tk-kw">dacă</span> v[m] &lt; x <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span> <span class="tk-fn">cautRec</span>(v, m+<span class="tk-num">1</span>, dr, x)
+    <span class="tk-kw">returnează</span> <span class="tk-fn">cautRec</span>(v, st, m-<span class="tk-num">1</span>, x)</code></pre>
+        <pre class="code__panel" role="tabpanel" id="p-bs-cpp" aria-labelledby="tab-bs-cpp" hidden><code><span class="tk-cm">// Iterativ — v sortat crescător</span>
+<span class="tk-ty">int</span> <span class="tk-fn">cautareBinara</span>(<span class="tk-kw">const</span> <span class="tk-ty">vector</span>&lt;<span class="tk-ty">int</span>&gt;&amp; v, <span class="tk-ty">int</span> x) {
+    <span class="tk-ty">int</span> st = <span class="tk-num">0</span>, dr = (<span class="tk-ty">int</span>)v.<span class="tk-fn">size</span>() - <span class="tk-num">1</span>;
+    <span class="tk-kw">while</span> (st &lt;= dr) {
+        <span class="tk-ty">int</span> m = st + (dr - st) / <span class="tk-num">2</span>;   <span class="tk-cm">// evită depășirea</span>
+        <span class="tk-kw">if</span> (v[m] == x) <span class="tk-kw">return</span> m;
+        <span class="tk-kw">else if</span> (v[m] &lt; x) st = m + <span class="tk-num">1</span>;
+        <span class="tk-kw">else</span> dr = m - <span class="tk-num">1</span>;
+    }
+    <span class="tk-kw">return</span> -<span class="tk-num">1</span>;
+}
+
+<span class="tk-cm">// Recursiv (Divide et Impera)</span>
+<span class="tk-ty">int</span> <span class="tk-fn">cautRec</span>(<span class="tk-kw">const</span> <span class="tk-ty">vector</span>&lt;<span class="tk-ty">int</span>&gt;&amp; v, <span class="tk-ty">int</span> st, <span class="tk-ty">int</span> dr, <span class="tk-ty">int</span> x) {
+    <span class="tk-kw">if</span> (st &gt; dr) <span class="tk-kw">return</span> -<span class="tk-num">1</span>;          <span class="tk-cm">// caz de bază</span>
+    <span class="tk-ty">int</span> m = st + (dr - st) / <span class="tk-num">2</span>;
+    <span class="tk-kw">if</span> (v[m] == x) <span class="tk-kw">return</span> m;
+    <span class="tk-kw">if</span> (v[m] &lt; x) <span class="tk-kw">return</span> <span class="tk-fn">cautRec</span>(v, m + <span class="tk-num">1</span>, dr, x);
+    <span class="tk-kw">return</span> <span class="tk-fn">cautRec</span>(v, st, m - <span class="tk-num">1</span>, x);
+}</code></pre>
+      </div>
+
+      <h3>Căutarea binară „pe răspuns”</h3>
+      <p>Aceeași idee se aplică și când nu căutăm într-un vector, ci căutăm <em>cel mai mic (sau cel mai mare) răspuns care satisface o condiție monotonă</em>. Dacă o valoare <code>x</code> „merge”, atunci toate valorile mai mari merg și ele (sau invers) — proprietatea e monotonă, deci putem înjumătăți intervalul de răspunsuri posibile.</p>
+      <p class="muted">Exemplu: „care e lungimea minimă a unei bucăți astfel încât să putem tăia cel puțin <code>k</code> bucăți?” Dacă lungimea <code>L</code> funcționează, orice lungime mai mică funcționează — căutăm binar cea mai mare <code>L</code> validă.</p>
+
+      <!-- FEATURE 4: căutare binară interactivă + mod joc -->
+      <h3>Laborator II · Căutare binară interactivă</h3>
+      <p>Pornește o căutare: intervalul se înjumătățește vizual, iar jumătatea eliminată se „abandonează” (gri). Compară numărul de comparații cu căutarea liniară. Sau intră în <strong>modul joc</strong> și ghicește singur unde se uită algoritmul mai departe.</p>
+      <div class="lab" id="lab-binary" data-conquer="binary-search">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="#8E2420" stroke-width="1.8"/><path d="M16 16l5 5" stroke="#8E2420" stroke-width="1.8" stroke-linecap="round"/></svg>Căutare binară</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+
+      <!-- FEATURE 5: cursa brute-force vs D&I -->
+      <h3>Laborator · Cursa: forță brută vs Divide et Impera</h3>
+      <p>Două armate pornesc în paralel: una caută liniar (verifică fiecare oraș), cealaltă caută binar. Mărește pe <code>n</code> și vezi cum diferența dintre <code>O(n)</code> și <code>O(log n)</code> devine zdrobitoare.</p>
+      <div class="lab" id="lab-race">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6M4 6l9 3-9 3M14 20V4l6 2-6 2" fill="none" stroke="#8E2420" stroke-width="1.6" stroke-linejoin="round"/></svg>Cursa comparațiilor</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+      <p class="marginalia"><strong>Nota strategului:</strong> pentru <code>n = 1 000 000</code>, căutarea liniară poate cere un milion de verificări; cea binară cere cel mult <strong>20</strong>. De aceea hărțile bune (datele sortate) câștigă războaie.</p>
+    </section>
+
+    <!-- ============== III. MIN/MAX SIMULTAN ============== -->
+    <section class="section" id="sec-3" aria-labelledby="t-sec-3">
+      <div class="section__head">
+        <span class="section__num">III</span>
+        <h2 id="t-sec-3" style="margin:0">Min și Max simultan</h2>
+      </div>
+      <span class="section__kicker">Mai puține comparații, prin împărțire</span>
+
+      <p class="lead">Să găsim <em>în același timp</em> cel mai mic și cel mai mare element dintr-un vector. Metoda naivă ține doi „campioni” (minim și maxim) și compară fiecare element cu amândoi: asta cere <code>2(n-1)</code> comparații. Divide et Impera reduce numărul la aproximativ <code>3n/2</code>.</p>
+
+      <h3>Ideea Divide et Impera</h3>
+      <ol>
+        <li><strong>Divide:</strong> împarte vectorul în două jumătăți.</li>
+        <li><strong>Stăpânește:</strong> află recursiv <code>(min, max)</code> pentru fiecare jumătate.</li>
+        <li><strong>Combină:</strong> minimul total = <code>min(minₛₜ, minₐᵣ)</code>; maximul total = <code>max(maxₛₜ, maxₐᵣ)</code> — doar <strong>2 comparații</strong> la combinare.</li>
+      </ol>
+      <p>Cazul de bază: un element este și min, și max (0 comparații); două elemente se compară o singură dată. Numărând cu grijă, se ajunge la <code>⌈3n/2⌉ − 2</code> comparații — cu un sfert mai puține decât metoda liniară. Câștigul vine din <strong>procesarea elementelor în perechi</strong>.</p>
+
+      <div class="note">
+        <div class="note__label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 7l-4 5 4 5M17 7l4 5-4 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>De ce contează</div>
+        Pentru un singur min sau un singur max, nu merită complexitatea recursiei. Dar când le vrei <em>pe amândouă</em>, gruparea în perechi (sau recursia) economisește comparații — util când comparația e scumpă.
+      </div>
+
+      <h3>Laborator III · Turneul perechilor</h3>
+      <p>Pornește „turneul”: elementele se compară în perechi, iar contorul de comparații arată economia față de metoda liniară.</p>
+      <div class="lab" id="lab-minmax" data-conquer="minmax">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V8M12 20V4M18 20v-8" stroke="#4C6B5B" stroke-width="2.2" stroke-linecap="round"/></svg>Min/Max simultan</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+    </section>
+
+    <!-- ============== IV. MERGE SORT ============== -->
+    <section class="section" id="sec-4" aria-labelledby="t-sec-4">
+      <div class="section__head">
+        <span class="section__num">IV</span>
+        <h2 id="t-sec-4" style="margin:0">Sortarea prin interclasare</h2>
+      </div>
+      <span class="section__kicker">Merge Sort · <code style="text-transform:none">O(n log n)</code> garantat · stabil</span>
+
+      <p class="lead">Merge Sort este Divide et Impera în formă pură. <strong>Divide</strong>: rupem vectorul în două jumătăți. <strong>Stăpânește</strong>: sortăm recursiv fiecare jumătate. <strong>Combină</strong>: <em>interclasăm</em> (merge) cele două jumătăți deja sortate într-un singur vector sortat. Toată inteligența stă în pasul de combinare — interclasarea a două liste ordonate.</p>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M8 7l4-4 4 4M6 13H4v8h16v-8h-2" fill="none" stroke="#8E2420" stroke-width="1.5" stroke-linejoin="round"/></svg>Interclasarea (merge)</div>
+          <p style="margin:0">Doi indici pornesc de la începutul fiecărei jumătăți sortate. Comparăm vârfurile și luăm mereu elementul mai mic, avansând indicele respectiv. Astfel rezultatul iese sortat dintr-o singură parcurgere, în <code>O(n)</code>.</p>
+        </div>
+        <div class="panel">
+          <div class="panel__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#4C6B5B" stroke-width="1.6" stroke-linecap="round"/></svg>Stabil &amp; previzibil</div>
+          <p style="margin:0">Folosind <code>≤</code> la comparare, elementele egale își păstrează ordinea relativă — Merge Sort este <strong>stabil</strong>. Și e <strong>previzibil</strong>: <code>O(n log n)</code> în cazul cel mai bun, mediu și cel mai rău.</p>
+        </div>
+      </div>
+
+      <div class="code" data-code aria-label="Merge Sort: pseudocod și C++">
+        <div class="code__tabs" role="tablist" aria-label="Limbaj">
+          <button class="code__tab" role="tab" aria-selected="true" id="tab-ms-pseudo" aria-controls="p-ms-pseudo">Pseudocod</button>
+          <button class="code__tab" role="tab" aria-selected="false" id="tab-ms-cpp" aria-controls="p-ms-cpp">C++</button>
+          <button class="code__copy iconbtn btn--sm" type="button" data-copy aria-label="Copiază codul" title="Copiază codul"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 16V4a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        </div>
+        <pre class="code__panel" role="tabpanel" id="p-ms-pseudo" aria-labelledby="tab-ms-pseudo"><code><span class="tk-kw">funcție</span> <span class="tk-fn">mergeSort</span>(v, st, dr):
+    <span class="tk-kw">dacă</span> st ≥ dr <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span>      <span class="tk-cm">// 0 sau 1 element = sortat</span>
+    m ← st + (dr - st) <span class="tk-kw">div</span> <span class="tk-num">2</span>
+    <span class="tk-fn">mergeSort</span>(v, st, m)              <span class="tk-cm">// stăpânește stânga</span>
+    <span class="tk-fn">mergeSort</span>(v, m+<span class="tk-num">1</span>, dr)            <span class="tk-cm">// stăpânește dreapta</span>
+    <span class="tk-fn">interclasare</span>(v, st, m, dr)       <span class="tk-cm">// COMBINĂ</span>
+
+<span class="tk-kw">funcție</span> <span class="tk-fn">interclasare</span>(v, st, m, dr):
+    i ← st;  j ← m+<span class="tk-num">1</span>;  aux ← [ ]
+    <span class="tk-kw">cât timp</span> i ≤ m <span class="tk-kw">și</span> j ≤ dr:
+        <span class="tk-kw">dacă</span> v[i] ≤ v[j] <span class="tk-kw">atunci</span> aux ← aux + v[i];  i++   <span class="tk-cm">// „≤" ⇒ stabil</span>
+        <span class="tk-kw">altfel</span> aux ← aux + v[j];  j++
+    <span class="tk-kw">cât timp</span> i ≤ m: aux ← aux + v[i]; i++
+    <span class="tk-kw">cât timp</span> j ≤ dr: aux ← aux + v[j]; j++
+    copiază aux <span class="tk-kw">în</span> v[st..dr]</code></pre>
+        <pre class="code__panel" role="tabpanel" id="p-ms-cpp" aria-labelledby="tab-ms-cpp" hidden><code><span class="tk-ty">void</span> <span class="tk-fn">interclasare</span>(<span class="tk-ty">vector</span>&lt;<span class="tk-ty">int</span>&gt;&amp; v, <span class="tk-ty">int</span> st, <span class="tk-ty">int</span> m, <span class="tk-ty">int</span> dr) {
+    <span class="tk-ty">vector</span>&lt;<span class="tk-ty">int</span>&gt; aux;  aux.<span class="tk-fn">reserve</span>(dr - st + <span class="tk-num">1</span>);
+    <span class="tk-ty">int</span> i = st, j = m + <span class="tk-num">1</span>;
+    <span class="tk-kw">while</span> (i &lt;= m &amp;&amp; j &lt;= dr) {
+        <span class="tk-kw">if</span> (v[i] &lt;= v[j]) aux.<span class="tk-fn">push_back</span>(v[i++]);  <span class="tk-cm">// „&lt;=" ⇒ stabil</span>
+        <span class="tk-kw">else</span> aux.<span class="tk-fn">push_back</span>(v[j++]);
+    }
+    <span class="tk-kw">while</span> (i &lt;= m) aux.<span class="tk-fn">push_back</span>(v[i++]);
+    <span class="tk-kw">while</span> (j &lt;= dr) aux.<span class="tk-fn">push_back</span>(v[j++]);
+    <span class="tk-kw">for</span> (<span class="tk-ty">int</span> k = <span class="tk-num">0</span>; k &lt; (<span class="tk-ty">int</span>)aux.<span class="tk-fn">size</span>(); ++k) v[st + k] = aux[k];
+}
+
+<span class="tk-ty">void</span> <span class="tk-fn">mergeSort</span>(<span class="tk-ty">vector</span>&lt;<span class="tk-ty">int</span>&gt;&amp; v, <span class="tk-ty">int</span> st, <span class="tk-ty">int</span> dr) {
+    <span class="tk-kw">if</span> (st &gt;= dr) <span class="tk-kw">return</span>;            <span class="tk-cm">// caz de bază</span>
+    <span class="tk-ty">int</span> m = st + (dr - st) / <span class="tk-num">2</span>;
+    <span class="tk-fn">mergeSort</span>(v, st, m);
+    <span class="tk-fn">mergeSort</span>(v, m + <span class="tk-num">1</span>, dr);
+    <span class="tk-fn">interclasare</span>(v, st, m, dr);
+}</code></pre>
+      </div>
+
+      <div class="note note--warn">
+        <div class="note__label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M8 7V5h8v2M6 7l1 14h10l1-14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Prețul vitezei: memoria</div>
+        Interclasarea are nevoie de un vector auxiliar — deci Merge Sort folosește <code>O(n)</code> memorie suplimentară. Quicksort sortează „pe loc”, fără memorie auxiliară semnificativă; iată compromisul clasic dintre cei doi.
+      </div>
+
+      <!-- FEATURE 2 + 3: player merge sort cu stivă de apeluri, cod sincronizat și sonificare -->
+      <h3>Laborator IV · Player Merge Sort (cu sonificare)</h3>
+      <p>Apasă <em>Redă</em>: faza „divide” animă împărțirea, faza „merge” animă interclasarea cu <strong>comparația curentă evidențiată</strong>. Vezi <strong>stiva de apeluri</strong> și <strong>linia de cod sincronizată</strong>. Activează sunetul: înălțimea fiecărei bare devine o notă, iar sortarea devine melodie.</p>
+      <div class="lab" id="lab-merge" data-conquer="merge-sort">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V6m4 12v-8m4 8V4m4 14v-6m4 6V9" stroke="#4C6B5B" stroke-width="2" stroke-linecap="round"/></svg>Merge Sort</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+      <p class="marginalia"><strong>Nota strategului:</strong> de ce <code>n log n</code>? Sunt <code>log n</code> niveluri de împărțire, iar la fiecare nivel interclasarea atinge, în total, toate cele <code>n</code> elemente. <code>n</code> × <code>log n</code>.</p>
+    </section>
+
+    <!-- ============== V. QUICKSORT ============== -->
+    <section class="section" id="sec-5" aria-labelledby="t-sec-5">
+      <div class="section__head">
+        <span class="section__num">V</span>
+        <h2 id="t-sec-5" style="margin:0">Quicksort</h2>
+      </div>
+      <span class="section__kicker">Pivot &amp; partiționare · rapid în medie, fragil în cel mai rău caz</span>
+
+      <p class="lead">Quicksort alege un element drept <strong>pivot</strong> și <em>partiționează</em> vectorul: toate valorile mai mici trec la stânga pivotului, cele mai mari la dreapta. Pivotul ajunge astfel pe poziția lui finală. Apoi sortează recursiv stânga și dreapta. Aici „munca grea” se face <strong>înainte</strong> de recursie (la partiționare), iar combinarea e gratuită — bucățile sunt deja la locul lor.</p>
+
+      <div class="code" data-code aria-label="Quicksort: pseudocod și C++">
+        <div class="code__tabs" role="tablist" aria-label="Limbaj">
+          <button class="code__tab" role="tab" aria-selected="true" id="tab-qs-pseudo" aria-controls="p-qs-pseudo">Pseudocod</button>
+          <button class="code__tab" role="tab" aria-selected="false" id="tab-qs-cpp" aria-controls="p-qs-cpp">C++</button>
+          <button class="code__copy iconbtn btn--sm" type="button" data-copy aria-label="Copiază codul" title="Copiază codul"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 16V4a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        </div>
+        <pre class="code__panel" role="tabpanel" id="p-qs-pseudo" aria-labelledby="tab-qs-pseudo"><code><span class="tk-kw">funcție</span> <span class="tk-fn">quickSort</span>(v, st, dr):
+    <span class="tk-kw">dacă</span> st ≥ dr <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span>      <span class="tk-cm">// caz de bază</span>
+    p ← <span class="tk-fn">partiție</span>(v, st, dr)         <span class="tk-cm">// pivotul ajunge pe poziția finală</span>
+    <span class="tk-fn">quickSort</span>(v, st, p-<span class="tk-num">1</span>)
+    <span class="tk-fn">quickSort</span>(v, p+<span class="tk-num">1</span>, dr)
+
+<span class="tk-kw">funcție</span> <span class="tk-fn">partiție</span>(v, st, dr):       <span class="tk-cm">// schema Lomuto, pivot = v[dr]</span>
+    pivot ← v[dr];  i ← st - <span class="tk-num">1</span>
+    <span class="tk-kw">pentru</span> j <span class="tk-kw">de la</span> st <span class="tk-kw">la</span> dr-<span class="tk-num">1</span>:
+        <span class="tk-kw">dacă</span> v[j] ≤ pivot <span class="tk-kw">atunci</span>
+            i++;  schimbă v[i] ↔ v[j]
+    schimbă v[i+<span class="tk-num">1</span>] ↔ v[dr]
+    <span class="tk-kw">returnează</span> i+<span class="tk-num">1</span></code></pre>
+        <pre class="code__panel" role="tabpanel" id="p-qs-cpp" aria-labelledby="tab-qs-cpp" hidden><code><span class="tk-ty">int</span> <span class="tk-fn">partitie</span>(<span class="tk-ty">vector</span>&lt;<span class="tk-ty">int</span>&gt;&amp; v, <span class="tk-ty">int</span> st, <span class="tk-ty">int</span> dr) {
+    <span class="tk-ty">int</span> pivot = v[dr], i = st - <span class="tk-num">1</span>;
+    <span class="tk-kw">for</span> (<span class="tk-ty">int</span> j = st; j &lt; dr; ++j)
+        <span class="tk-kw">if</span> (v[j] &lt;= pivot) <span class="tk-fn">swap</span>(v[++i], v[j]);
+    <span class="tk-fn">swap</span>(v[i + <span class="tk-num">1</span>], v[dr]);
+    <span class="tk-kw">return</span> i + <span class="tk-num">1</span>;
+}
+
+<span class="tk-ty">void</span> <span class="tk-fn">quickSort</span>(<span class="tk-ty">vector</span>&lt;<span class="tk-ty">int</span>&gt;&amp; v, <span class="tk-ty">int</span> st, <span class="tk-ty">int</span> dr) {
+    <span class="tk-kw">if</span> (st &gt;= dr) <span class="tk-kw">return</span>;
+    <span class="tk-ty">int</span> r = st + <span class="tk-fn">rand</span>() % (dr - st + <span class="tk-num">1</span>);  <span class="tk-cm">// pivot ALEATOR</span>
+    <span class="tk-fn">swap</span>(v[r], v[dr]);                  <span class="tk-cm">// evită O(n^2) pe date sortate</span>
+    <span class="tk-ty">int</span> p = <span class="tk-fn">partitie</span>(v, st, dr);
+    <span class="tk-fn">quickSort</span>(v, st, p - <span class="tk-num">1</span>);
+    <span class="tk-fn">quickSort</span>(v, p + <span class="tk-num">1</span>, dr);
+}</code></pre>
+      </div>
+
+      <div class="note note--warn">
+        <div class="note__label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 10v4M12 16.5v.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Capcana cazului cel mai rău</div>
+        Dacă pivotul este mereu cel mai mic/mare element (de exemplu, alegi mereu ultimul element pe un vector <strong>deja sortat</strong>), partițiile devin <code>1</code> și <code>n-1</code>, adâncimea recursiei devine <code>n</code>, iar complexitatea sare la <code>O(n²)</code>. În medie însă, Quicksort este <code>O(n log n)</code> și foarte rapid în practică (sortează pe loc, cu localitate bună a memoriei).
+      </div>
+
+      <h3>Cum alegem un pivot bun</h3>
+      <ul>
+        <li><strong>Pivot aleator</strong> — alegem la întâmplare; șansa de a nimeri mereu prost devine neglijabilă.</li>
+        <li><strong>Mediana din trei</strong> — luăm medianul dintre primul, mijlocul și ultimul element; partiționare aproape echilibrată pe date „aproape sortate”.</li>
+      </ul>
+
+      <!-- FEATURE 6: tu alegi pivotul -->
+      <h3>Laborator V · Tu alegi pivotul</h3>
+      <p><strong>Click pe un element</strong> ca să-l faci pivot. Vezi partiționarea animată și cât de echilibrată e împărțirea (<span class="badge badge--verd">echilibrat 5–5</span> vs <span class="badge badge--wax">dezechilibrat 1–9</span>), plus efectul asupra adâncimii recursiei. Câștigi puncte pentru pivoți echilibrați.</p>
+      <div class="lab" id="lab-quick" data-conquer="quicksort">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#8E2420"/><path d="M3 12h5M16 12h5M12 3v5M12 16v5" stroke="#5A4A36" stroke-width="1.6" stroke-linecap="round"/></svg>Quicksort — pivotul</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+      <p class="marginalia"><strong>Nota strategului:</strong> un pivot bun împarte armata inamică în două tabere egale. Un pivot prost lasă aproape toți inamicii de o singură parte — și lupta se lungește la nesfârșit.</p>
+    </section>
+
+    <!-- ============== VI. EXPONENȚIERE RAPIDĂ ============== -->
+    <section class="section" id="sec-6" aria-labelledby="t-sec-6">
+      <div class="section__head">
+        <span class="section__num">VI</span>
+        <h2 id="t-sec-6" style="margin:0">Ridicarea la putere în timp logaritmic</h2>
+      </div>
+      <span class="section__kicker">Exponențiere prin ridicare la pătrat · <code style="text-transform:none">O(log n)</code></span>
+
+      <p class="lead">Pentru a calcula <code>xⁿ</code> nu sunt necesare <code>n-1</code> înmulțiri. Observăm că <code>xⁿ = (x^(n/2))²</code> când <code>n</code> e par, și <code>xⁿ = x · (x^((n-1)/2))²</code> când <code>n</code> e impar. La fiecare pas <strong>înjumătățim exponentul</strong>, deci facem doar <code>O(log n)</code> înmulțiri.</p>
+
+      <h3>Legătura cu reprezentarea binară</h3>
+      <p>Scriind <code>n</code> în baza 2, fiecare bit ne spune dacă să includem sau nu puterea curentă <code>x^(2^k)</code> în produs. Calculăm succesiv <code>x¹ → x² → x⁴ → x⁸ → …</code> (ridicând mereu la pătrat) și înmulțim în rezultat doar puterile pentru care bitul corespunzător al lui <code>n</code> este <code>1</code>.</p>
+      <p class="muted">Exemplu: <code>n = 13 = (1101)₂ = 8 + 4 + 1</code>, deci <code>x¹³ = x⁸ · x⁴ · x¹</code>.</p>
+
+      <div class="code" data-code aria-label="Exponențiere rapidă: pseudocod și C++">
+        <div class="code__tabs" role="tablist" aria-label="Limbaj">
+          <button class="code__tab" role="tab" aria-selected="true" id="tab-pw-pseudo" aria-controls="p-pw-pseudo">Pseudocod</button>
+          <button class="code__tab" role="tab" aria-selected="false" id="tab-pw-cpp" aria-controls="p-pw-cpp">C++</button>
+          <button class="code__copy iconbtn btn--sm" type="button" data-copy aria-label="Copiază codul" title="Copiază codul"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 16V4a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        </div>
+        <pre class="code__panel" role="tabpanel" id="p-pw-pseudo" aria-labelledby="tab-pw-pseudo"><code><span class="tk-cm">// recursiv (Divide et Impera pe exponent)</span>
+<span class="tk-kw">funcție</span> <span class="tk-fn">putere</span>(x, n):
+    <span class="tk-kw">dacă</span> n = <span class="tk-num">0</span> <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span> <span class="tk-num">1</span>   <span class="tk-cm">// caz de bază</span>
+    h ← <span class="tk-fn">putere</span>(x, n <span class="tk-kw">div</span> <span class="tk-num">2</span>)
+    <span class="tk-kw">dacă</span> n <span class="tk-kw">este par</span> <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span> h · h
+    <span class="tk-kw">altfel</span> <span class="tk-kw">returnează</span> h · h · x
+
+<span class="tk-cm">// iterativ (citește biții lui n)</span>
+<span class="tk-kw">funcție</span> <span class="tk-fn">putereIter</span>(x, n):
+    rez ← <span class="tk-num">1</span>
+    <span class="tk-kw">cât timp</span> n &gt; <span class="tk-num">0</span>:
+        <span class="tk-kw">dacă</span> n <span class="tk-kw">este impar</span> <span class="tk-kw">atunci</span> rez ← rez · x
+        x ← x · x;  n ← n <span class="tk-kw">div</span> <span class="tk-num">2</span>
+    <span class="tk-kw">returnează</span> rez</code></pre>
+        <pre class="code__panel" role="tabpanel" id="p-pw-cpp" aria-labelledby="tab-pw-cpp" hidden><code><span class="tk-ty">long long</span> <span class="tk-fn">putere</span>(<span class="tk-ty">long long</span> x, <span class="tk-ty">long long</span> n) {   <span class="tk-cm">// x^n iterativ</span>
+    <span class="tk-ty">long long</span> rez = <span class="tk-num">1</span>;
+    <span class="tk-kw">while</span> (n &gt; <span class="tk-num">0</span>) {
+        <span class="tk-kw">if</span> (n &amp; <span class="tk-num">1</span>) rez *= x;   <span class="tk-cm">// bitul curent al lui n e 1</span>
+        x *= x;                <span class="tk-cm">// x^(2^k)</span>
+        n &gt;&gt;= <span class="tk-num">1</span>;               <span class="tk-cm">// bitul următor</span>
+    }
+    <span class="tk-kw">return</span> rez;
+}
+
+<span class="tk-ty">long long</span> <span class="tk-fn">putereMod</span>(<span class="tk-ty">long long</span> x, <span class="tk-ty">long long</span> n, <span class="tk-ty">long long</span> M) {
+    <span class="tk-ty">long long</span> rez = <span class="tk-num">1</span>;  x %= M;          <span class="tk-cm">// varianta cu modul</span>
+    <span class="tk-kw">while</span> (n &gt; <span class="tk-num">0</span>) {
+        <span class="tk-kw">if</span> (n &amp; <span class="tk-num">1</span>) rez = rez * x % M;
+        x = x * x % M;
+        n &gt;&gt;= <span class="tk-num">1</span>;
+    }
+    <span class="tk-kw">return</span> rez;
+}</code></pre>
+      </div>
+
+      <!-- FEATURE 8: exponențiere prin ridicare la pătrat -->
+      <h3>Laborator VI · Exponențiere prin ridicare la pătrat</h3>
+      <p>Alege <code>x</code> și <code>n</code>. Vezi reprezentarea binară a lui <code>n</code> evidențiată <strong>bit cu bit</strong>, pașii <code>x¹ → x² → x⁴ → …</code> și produsul curent care se construiește.</p>
+      <div class="lab" id="lab-pow" data-conquer="fast-pow">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="3" y="16" font-family="IBM Plex Mono,monospace" font-size="14" fill="#8E2420">x</text><text x="11" y="10" font-family="IBM Plex Mono,monospace" font-size="10" fill="#B5862E">n</text><path d="M14 14l6 6M20 14l-6 6" stroke="#4C6B5B" stroke-width="1.4" stroke-linecap="round"/></svg>Exponențiere rapidă</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+      <p class="marginalia"><strong>Nota strategului:</strong> dublezi mereu forța (ridici la pătrat) și o folosești doar când bitul o cere. 13 înmulțiri devin 5.</p>
+    </section>
+
+    <!-- ============== VII. TURNUL DIN HANOI ============== -->
+    <section class="section" id="sec-7" aria-labelledby="t-sec-7">
+      <div class="section__head">
+        <span class="section__num">VII</span>
+        <h2 id="t-sec-7" style="margin:0">Turnul din Hanoi</h2>
+      </div>
+      <span class="section__kicker">Recursia clasică · <code style="text-transform:none">2ⁿ − 1</code> mutări</span>
+
+      <p class="lead">Avem trei tije și <code>n</code> discuri de mărimi diferite, stivuite descrescător pe prima tijă. Trebuie mutate toate pe a treia tijă, mutând câte un singur disc o dată și fără a pune vreodată un disc mai mare peste unul mai mic. Soluția este pur recursivă — un exemplu perfect de „dezbină și stăpânește” unde combinarea e implicită.</p>
+
+      <div class="panel">
+        <div class="panel__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V8M12 20V4M18 20v-9" stroke="#8E2420" stroke-width="1.8" stroke-linecap="round"/></svg>Strategia recursivă</div>
+        <ol style="margin:0">
+          <li>Mută recursiv <strong>turnul de <code>n-1</code> discuri</strong> de pe sursă pe tija auxiliară.</li>
+          <li>Mută <strong>discul cel mare</strong> de pe sursă direct pe destinație (o singură mutare).</li>
+          <li>Mută recursiv turnul de <code>n-1</code> discuri de pe auxiliară pe destinație.</li>
+        </ol>
+      </div>
+
+      <div class="code" data-code aria-label="Turnul din Hanoi">
+        <div class="code__tabs" role="tablist" aria-label="Limbaj">
+          <button class="code__tab" role="tab" aria-selected="true" id="tab-hn-pseudo" aria-controls="p-hn-pseudo">Pseudocod</button>
+          <button class="code__tab" role="tab" aria-selected="false" id="tab-hn-cpp" aria-controls="p-hn-cpp">C++</button>
+          <button class="code__copy iconbtn btn--sm" type="button" data-copy aria-label="Copiază codul" title="Copiază codul"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 16V4a1 1 0 0 1 1-1h9" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        </div>
+        <pre class="code__panel" role="tabpanel" id="p-hn-pseudo" aria-labelledby="tab-hn-pseudo"><code><span class="tk-kw">funcție</span> <span class="tk-fn">hanoi</span>(n, sursa, aux, dest):
+    <span class="tk-kw">dacă</span> n = <span class="tk-num">0</span> <span class="tk-kw">atunci</span> <span class="tk-kw">returnează</span>        <span class="tk-cm">// caz de bază: niciun disc</span>
+    <span class="tk-fn">hanoi</span>(n-<span class="tk-num">1</span>, sursa, dest, aux)     <span class="tk-cm">// n-1 discuri → auxiliar</span>
+    scrie <span class="tk-str">"mută discul"</span>, n, <span class="tk-str">":"</span>, sursa, <span class="tk-str">"→"</span>, dest
+    <span class="tk-fn">hanoi</span>(n-<span class="tk-num">1</span>, aux, sursa, dest)     <span class="tk-cm">// n-1 discuri → destinație</span></code></pre>
+        <pre class="code__panel" role="tabpanel" id="p-hn-cpp" aria-labelledby="tab-hn-cpp" hidden><code><span class="tk-ty">void</span> <span class="tk-fn">hanoi</span>(<span class="tk-ty">int</span> n, <span class="tk-ty">char</span> sursa, <span class="tk-ty">char</span> aux, <span class="tk-ty">char</span> dest) {
+    <span class="tk-kw">if</span> (n == <span class="tk-num">0</span>) <span class="tk-kw">return</span>;              <span class="tk-cm">// caz de bază</span>
+    <span class="tk-fn">hanoi</span>(n - <span class="tk-num">1</span>, sursa, dest, aux);
+    cout &lt;&lt; <span class="tk-str">"Disc "</span> &lt;&lt; n &lt;&lt; <span class="tk-str">": "</span> &lt;&lt; sursa &lt;&lt; <span class="tk-str">" -&gt; "</span> &lt;&lt; dest &lt;&lt; <span class="tk-str">"\n"</span>;
+    <span class="tk-fn">hanoi</span>(n - <span class="tk-num">1</span>, aux, sursa, dest);
+}</code></pre>
+      </div>
+
+      <div class="note note--def">
+        <div class="note__label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Recurența numărului de mutări</div>
+        Pentru a muta <code>n</code> discuri rezolvăm de două ori problema cu <code>n-1</code> discuri, plus o mutare a discului mare: <code>T(n) = 2·T(n-1) + 1</code>, cu <code>T(0) = 0</code>. Rezultă <code>T(n) = 2ⁿ − 1</code> — o creștere <strong>exponențială</strong>. Cu 64 de discuri (legenda originală) ar fi nevoie de peste 18 trilioane de trilioane de mutări.
+      </div>
+
+      <!-- FEATURE 9: Turnul din Hanoi interactiv -->
+      <h3>Laborator VII · Turnul din Hanoi interactiv</h3>
+      <p>Mută discurile cu mouse-ul/tastatura sau lasă recursia să rezolve singură (autoplay). Contorul confirmă minimul teoretic: <code>2ⁿ − 1</code> mutări.</p>
+      <div class="lab" id="lab-hanoi" data-conquer="hanoi">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M12 21V5M7 9h10M5 13h14M8 17h8" stroke="#8E2420" stroke-width="1.6" stroke-linecap="round"/></svg>Turnul din Hanoi</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+      <p class="marginalia"><strong>Nota strategului:</strong> nu muți niciodată două discuri deodată — dar gândești în „turnuri” întregi. Asta e puterea recursiei: tratezi un sub-turn ca pe o singură operație.</p>
+    </section>
+
+    <!-- ============== VIII. ANALIZA COMPLEXITĂȚII ============== -->
+    <section class="section" id="sec-8" aria-labelledby="t-sec-8">
+      <div class="section__head">
+        <span class="section__num">VIII</span>
+        <h2 id="t-sec-8" style="margin:0">Analiza complexității</h2>
+      </div>
+      <span class="section__kicker">Recurențe · arbori de recurență · Teorema Master</span>
+
+      <p class="lead">Cât de repede e un algoritm Divide et Impera? Costul lui se scrie ca o <strong>recurență</strong>: timpul pentru o problemă de dimensiune <code>n</code> se exprimă în funcție de timpul subproblemelor. Forma tipică este <code>T(n) = a·T(n/b) + f(n)</code>, unde împărțim în <code>a</code> subprobleme de dimensiune <code>n/b</code>, iar <code>f(n)</code> e costul împărțirii și al combinării.</p>
+
+      <h3>Arborele de recurență</h3>
+      <p>Desenăm fiecare apel ca un nod. Rădăcina costă <code>f(n)</code>, are <code>a</code> copii (fiecare de dimensiune <code>n/b</code>), și tot așa până la frunze. <strong>Costul total = suma costurilor pe toate nivelurile.</strong> Sunt <code>log_b n</code> niveluri; comparând cât „muncă” e sus (la rădăcină) față de jos (la frunze) aflăm care domină.</p>
+
+      <div class="panel">
+        <div class="panel__title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2" fill="#8E2420"/><circle cx="6" cy="12" r="2" fill="#B5862E"/><circle cx="18" cy="12" r="2" fill="#B5862E"/><circle cx="3" cy="20" r="1.6" fill="#4C6B5B"/><circle cx="9" cy="20" r="1.6" fill="#4C6B5B"/><circle cx="15" cy="20" r="1.6" fill="#4C6B5B"/><circle cx="21" cy="20" r="1.6" fill="#4C6B5B"/><path d="M11 5.5 7 10.5M13 5.5 17 10.5M5 13.5 3.5 18M7 13.5 8.5 18M17 13.5 15.5 18M19 13.5 20.5 18" stroke="#5A4A36" stroke-width="1.2"/></svg>Teorema Master</div>
+        <p>Fie <code>T(n) = a·T(n/b) + f(n)</code> cu <code>a ≥ 1</code>, <code>b &gt; 1</code>. Comparăm <code>f(n)</code> cu <code>n^(log_b a)</code> (costul frunzelor):</p>
+        <ul style="margin:0">
+          <li><strong>Cazul 1</strong> — dacă <code>f(n)</code> crește <em>mai lent</em> decât <code>n^(log_b a)</code> (cu o putere <code>ε &gt; 0</code>): domină frunzele ⇒ <code>T(n) = Θ(n^(log_b a))</code>.</li>
+          <li><strong>Cazul 2</strong> — dacă <code>f(n)</code> crește <em>la fel</em> ca <code>n^(log_b a)</code>: fiecare nivel costă la fel ⇒ <code>T(n) = Θ(n^(log_b a) · log n)</code>.</li>
+          <li><strong>Cazul 3</strong> — dacă <code>f(n)</code> crește <em>mai repede</em> (și e „regulat”): domină rădăcina ⇒ <code>T(n) = Θ(f(n))</code>.</li>
+        </ul>
+      </div>
+
+      <!-- FEATURE 7: playground Teorema Master -->
+      <h3>Laborator VIII · Playground Teorema Master</h3>
+      <p>Mișcă sliderele pentru <code>a</code>, <code>b</code> și forma lui <code>f(n)</code>. Arborele de recurență se remodelează live, iar verdictul îți spune cazul (1, 2 sau 3) și clasa de complexitate. Provoacă-te să obții fiecare dintre cele trei cazuri.</p>
+      <div class="lab" id="lab-master" data-conquer="master">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h16M8 20v-5M12 20v-9M16 20v-13M20 20V8" stroke="#3C5066" stroke-width="1.8" stroke-linecap="round"/></svg>Teorema Master</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+
+      <h3>Tabel: recurențe &amp; complexități</h3>
+      <div class="table-wrap">
+        <table>
+          <caption>Algoritmii din manual, analizați</caption>
+          <thead><tr><th scope="col">Algoritm</th><th scope="col">Recurența</th><th scope="col">Complexitate</th><th scope="col">Caz Master / observație</th></tr></thead>
+          <tbody>
+            <tr><td>Căutare binară</td><td><code>T(n)=T(n/2)+O(1)</code></td><td><code>O(log n)</code></td><td>Cazul 2 (a=1, b=2)</td></tr>
+            <tr><td>Min/Max simultan</td><td><code>T(n)=2T(n/2)+O(1)</code></td><td><code>O(n)</code></td><td>Cazul 1 · ~3n/2 comparații</td></tr>
+            <tr><td>Merge Sort</td><td><code>T(n)=2T(n/2)+O(n)</code></td><td><code>O(n log n)</code></td><td>Cazul 2 · stabil, memorie <code>O(n)</code></td></tr>
+            <tr><td>Quicksort (mediu)</td><td><code>T(n)=2T(n/2)+O(n)</code></td><td><code>O(n log n)</code></td><td>partiționare echilibrată</td></tr>
+            <tr><td>Quicksort (cel mai rău)</td><td><code>T(n)=T(n-1)+O(n)</code></td><td><code>O(n²)</code></td><td>pivot prost (date sortate)</td></tr>
+            <tr><td>Exponențiere rapidă</td><td><code>T(n)=T(n/2)+O(1)</code></td><td><code>O(log n)</code></td><td>recursie pe exponent</td></tr>
+            <tr><td>Turnul din Hanoi</td><td><code>T(n)=2T(n-1)+1</code></td><td><code>O(2ⁿ)</code></td><td>exponențial · <code>2ⁿ−1</code> mutări</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="marginalia"><strong>Nota strategului:</strong> Teorema Master nu se aplică la Hanoi (subproblema e <code>n-1</code>, nu <code>n/b</code>) și nici la Quicksort în cazul cel mai rău — acolo recurența nu are forma <code>a·T(n/b)+f(n)</code>.</p>
+    </section>
+
+    <!-- ============== IX. PROBLEME ============== -->
+    <section class="section" id="sec-9" aria-labelledby="t-sec-9">
+      <div class="section__head">
+        <span class="section__num">IX</span>
+        <h2 id="t-sec-9" style="margin:0">Probleme</h2>
+      </div>
+      <span class="section__kicker">Bancă pe niveluri · feedback instant · detectivul de algoritmi</span>
+
+      <p class="lead">A venit vremea probelor. Rezolvă quiz-ul pe niveluri (cu feedback pe loc) și încearcă <strong>Detectivul de algoritmi</strong>: ghicește ce algoritm Divide et Impera se ascunde în spatele unei animații-mister.</p>
+
+      <!-- FEATURE 10a: quiz pe niveluri -->
+      <h3>Laborator IX · Quiz pe niveluri</h3>
+      <div class="lab" id="lab-quiz" data-conquer="quiz">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.8.4-1 .9-1 1.7M12 17v.01" fill="none" stroke="#8E2420" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="#8E2420" stroke-width="1.4"/></svg>Quiz</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+
+      <!-- FEATURE 10b: detectivul de algoritmi -->
+      <h3>Laborator · Detectivul de algoritmi</h3>
+      <div class="lab" id="lab-detective" data-conquer="detective">
+        <div class="lab__bar"><span class="lab__title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="#8E2420" stroke-width="1.8"/><path d="M14.5 14.5L21 21" stroke="#8E2420" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="10" r="2.4" fill="#B5862E"/></svg>Detectivul de algoritmi</span></div>
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Laboratorul se inițializează…</p></div>
+      </div>
+
+      <div class="divider"><span class="ln"></span><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h11M27 12h11" stroke="#B5862E" stroke-width="1.5"/><path d="M20 5l3 7-3 7-3-7z" fill="#B5862E"/></svg><span class="ln"></span></div>
+
+      <h3>Probleme clasice de antrenament</h3>
+      <p>Trei cuceriri celebre care se rezolvă elegant prin Divide et Impera. Încearcă-le pe <a href="https://www.pbinfo.ro/" target="_blank" rel="noopener">pbinfo.ro</a> (arhiva de probleme pentru liceu).</p>
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel__title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14M8 4l-2 16M16 4l-2 16" stroke="#8E2420" stroke-width="1.4" stroke-linecap="round"/></svg>Numărarea inversiunilor</div>
+          <p style="margin:0 0 .6em">Câte perechi <code>(i, j)</code> cu <code>i &lt; j</code> și <code>v[i] &gt; v[j]</code> există? Se adaptează interclasarea: când iei un element din jumătatea dreaptă înaintea celor rămase în stânga, adaugi la contor numărul de elemente rămase în stânga. <span class="badge badge--gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke="currentColor" stroke-width="2"/></svg>O(n log n)</span></p>
+          <p style="margin:0"><a href="https://www.pbinfo.ro/probleme" target="_blank" rel="noopener">Caută „inversiuni” pe pbinfo →</a></p>
+        </div>
+        <div class="panel">
+          <div class="panel__title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="#8E2420" stroke-width="1.5"/><circle cx="16" cy="9" r="3" fill="none" stroke="#8E2420" stroke-width="1.5"/><circle cx="12" cy="16" r="3" fill="#B5862E"/></svg>Elementul majoritar</div>
+          <p style="margin:0 0 .6em">Există o valoare care apare în <strong>mai mult de jumătate</strong> din poziții? D&I: află candidatul majoritar din fiecare jumătate; majoritarul global trebuie să fie majoritar în cel puțin o jumătate. Verifici candidații numărând aparițiile. <span class="badge badge--gold">O(n log n)</span></p>
+          <p style="margin:0"><a href="https://www.pbinfo.ro/probleme" target="_blank" rel="noopener">Caută „element majoritar” pe pbinfo →</a></p>
+        </div>
+        <div class="panel">
+          <div class="panel__title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="1.6" fill="#8E2420"/><circle cx="18" cy="9" r="1.6" fill="#8E2420"/><circle cx="10" cy="15" r="1.6" fill="#8E2420"/><circle cx="15" cy="17" r="1.6" fill="#8E2420"/><path d="M10 15l5 2" stroke="#4C6B5B" stroke-width="1.4"/></svg>Cele mai apropiate puncte</div>
+          <p style="margin:0 0 .6em">Cea mai mică distanță dintre două puncte din plan. Sortezi după <code>x</code>, împarți printr-o linie verticală, rezolvi recursiv fiecare jumătate, apoi verifici doar o „fâșie” îngustă de lângă linie pentru perechi care traversează granița. <span class="badge badge--gold">O(n log n)</span></p>
+          <p style="margin:0"><a href="https://www.pbinfo.ro/probleme" target="_blank" rel="noopener">Caută „puncte apropiate” pe pbinfo →</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== CUCERIRILE TALE (gamificare) ============== -->
+    <section class="section" id="sec-campaign" aria-labelledby="t-campaign">
+      <div class="section__head">
+        <span class="section__num"><svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#8E2420" stroke="#6E1A17" stroke-width="1.5"/><path d="M12 6l1.4 2.9 3.2.5-2.3 2.2.6 3.2L12 15.6 9.1 17.1l.6-3.2-2.3-2.2 3.2-.5z" fill="#F3D9A0"/></svg></span>
+        <h2 id="t-campaign" style="margin:0">Cuceririle tale</h2>
+      </div>
+      <span class="section__kicker">Harta campaniei · sigilii de ceară · progres salvat local</span>
+      <p>Pe măsură ce termini fiecare laborator sau quiz, pui un <strong>sigiliu de ceară</strong> pe provincia cucerită. Progresul tău se salvează automat în acest browser (localStorage) — poți reveni oricând. Un strateg nou pornește de la zero.</p>
+      <div class="lab" id="lab-campaign">
+        <div class="lab__stage"><p class="muted center" style="padding:2rem 0">Harta se inițializează…</p></div>
+      </div>
+    </section>
+
+    <!-- ============== X. COLOFON ============== -->
+    <section class="section" id="sec-10" aria-labelledby="t-sec-10">
+      <div class="section__head">
+        <span class="section__num">X</span>
+        <h2 id="t-sec-10" style="margin:0">Colofon</h2>
+      </div>
+      <span class="section__kicker">Glosar · bibliografie · autori</span>
+
+      <h3>Glosar</h3>
+      <dl class="glossary">
+        <dt>Divide et Impera</dt><dd>Paradigmă în care problema se împarte în subprobleme independente, se rezolvă recursiv, iar soluțiile se combină.</dd>
+        <dt>Caz de bază</dt><dd>Cea mai mică instanță, rezolvată direct, fără recursie; oprește coborârea recursivă.</dd>
+        <dt>Recurență</dt><dd>Ecuație care exprimă timpul <code>T(n)</code> în funcție de timpul subproblemelor, ex.: <code>T(n)=2T(n/2)+O(n)</code>.</dd>
+        <dt>Arbore de recurență</dt><dd>Reprezentarea grafică a apelurilor recursive; costul total = suma costurilor pe niveluri.</dd>
+        <dt>Teorema Master</dt><dd>Rețetă pentru rezolvarea recurențelor de forma <code>a·T(n/b)+f(n)</code>, cu trei cazuri.</dd>
+        <dt>Interclasare (merge)</dt><dd>Combinarea a două secvențe sortate într-una singură sortată, în timp liniar.</dd>
+        <dt>Stabilitate</dt><dd>O sortare e stabilă dacă păstrează ordinea relativă a elementelor egale.</dd>
+        <dt>Pivot</dt><dd>Elementul față de care Quicksort partiționează vectorul în „mai mici” și „mai mari”.</dd>
+        <dt>Partiționare</dt><dd>Rearanjarea elementelor astfel încât pivotul ajunge pe poziția lui finală.</dd>
+        <dt>Exponențiere prin ridicare la pătrat</dt><dd>Calculul lui <code>xⁿ</code> în <code>O(log n)</code> folosind <code>xⁿ=(x^(n/2))²</code> și biții lui <code>n</code>.</dd>
+        <dt>Complexitate <code>O(·)</code></dt><dd>Margine superioară asimptotică a numărului de operații în funcție de <code>n</code>.</dd>
+        <dt>Subprobleme independente</dt><dd>Subprobleme a căror rezolvare nu depinde una de cealaltă — condiția care face D&I eficient.</dd>
+      </dl>
+
+      <div class="divider"><span class="ln"></span><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12h11M27 12h11" stroke="#B5862E" stroke-width="1.5"/><path d="M20 5l3 7-3 7-3-7z" fill="#B5862E"/></svg><span class="ln"></span></div>
+
+      <div class="colophon__grid">
+        <div>
+          <h3>Bibliografie</h3>
+          <ul style="margin:0">
+            <li>Th. Cormen, Ch. Leiserson, R. Rivest, C. Stein — <em>Introducere în algoritmi</em> (capitolele despre Divide et Impera, sortări și recurențe).</li>
+            <li>Programa de informatică, clasa a XI-a, profil matematică-informatică (M.E., România).</li>
+            <li><a href="https://www.pbinfo.ro/" target="_blank" rel="noopener">pbinfo.ro</a> — arhivă de probleme rezolvate.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Despre acest manual</h3>
+          <p style="margin:0 0 .6em">Manual interactiv construit ca un singur fișier HTML, funcțional offline, fără framework-uri externe. Vizualizările (arbori, animații, sonificare) sunt scrise în vanilla JavaScript, SVG și Web Audio.</p>
+          <p class="muted" style="margin:0">Tema vizuală: „Divide et Impera — manual de strategie romană”.</p>
+        </div>
+        <div>
+          <h3>Autori</h3>
+          <p class="authors" style="margin:0 0 .3em">Hîra Karina</p>
+          <p class="authors" style="margin:0 0 .6em">Strugaru Cristiana</p>
+          <p class="muted" style="margin:0">Anul 2026</p>
+          <div class="spqr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M5 20V9l7-5 7 5v11M9 20v-6h6v6" fill="none" stroke="#B5862E" stroke-width="1.5" stroke-linejoin="round"/></svg>S·P·Q·R</div>
+        </div>
+      </div>
+
+      <p class="center muted" style="margin-top:2.5rem">— <em>Divide et Impera</em> — dezbină problema, stăpânește algoritmul —</p>
+    </section>
+  </main>
+</div>
+
+<!-- ============================ COLOFON (shell, completat în secțiunea X) ============================ -->
+
+<script>
+/* ====================================================================
+   NUCLEU — utilitare, registru de feature-uri cu try/catch, gamificare,
+   Web Audio, detecția reduced-motion, pattern STATE-SNAPSHOT.
+   Fiecare feature se înregistrează și e inițializat izolat.
+   ==================================================================== */
+(function(){
+  'use strict';
+
+  var DEI = window.DEI = {};
+
+  /* ---------- detecții ---------- */
+  var RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
+  DEI.reducedMotion = function(){ return !!RM.matches; };
+
+  /* ---------- helperi DOM ---------- */
+  function $(sel, root){ return (root||document).querySelector(sel); }
+  function $all(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, kids){
+    var n = document.createElement(tag);
+    if(attrs) for(var k in attrs){ if(k==='text'){ n.textContent=attrs[k]; } else if(k==='html'){ n.innerHTML=attrs[k]; } else if(k==='class'){ n.className=attrs[k]; } else { n.setAttribute(k, attrs[k]); } }
+    if(kids) (Array.isArray(kids)?kids:[kids]).forEach(function(c){ if(c==null) return; n.appendChild(typeof c==='string'?document.createTextNode(c):c); });
+    return n;
+  }
+  function svg(tag, attrs, kids){
+    var n = document.createElementNS(SVGNS, tag);
+    if(attrs) for(var k in attrs){ if(k==='text'){ n.textContent=attrs[k]; } else { n.setAttribute(k, attrs[k]); } }
+    if(kids) (Array.isArray(kids)?kids:[kids]).forEach(function(c){ if(c==null) return; n.appendChild(typeof c==='string'?document.createTextNode(c):c); });
+    return n;
+  }
+  function clear(node){ while(node && node.firstChild) node.removeChild(node.firstChild); return node; }
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function fmt(n){ return (n==null||isNaN(n))?'—':String(n); }
+  DEI.$=$; DEI.$all=$all; DEI.el=el; DEI.svg=svg; DEI.clear=clear; DEI.clamp=clamp;
+
+  /* ---------- mini animație de tween (rAF), respectă reduced-motion ---------- */
+  function tween(opts){
+    // opts: {dur, ease, step(t), done()}
+    var dur = DEI.reducedMotion() ? 0 : (opts.dur||240);
+    var ease = opts.ease || function(t){ return 1-Math.pow(1-t,3); }; // easeOutCubic
+    if(dur<=0){ if(opts.step) opts.step(1); if(opts.done) opts.done(); return {cancel:function(){}}; }
+    var start = null, raf;
+    function frame(ts){
+      if(start===null) start=ts;
+      var t = clamp((ts-start)/dur, 0, 1);
+      if(opts.step) opts.step(ease(t));
+      if(t<1){ raf=requestAnimationFrame(frame); } else if(opts.done){ opts.done(); }
+    }
+    raf=requestAnimationFrame(frame);
+    return {cancel:function(){ cancelAnimationFrame(raf); }};
+  }
+  // întârziere care se rezolvă imediat la reduced-motion
+  function wait(ms){ return new Promise(function(res){ setTimeout(res, DEI.reducedMotion()?0:ms); }); }
+  DEI.tween=tween; DEI.wait=wait;
+
+  /* ---------- WEB AUDIO (singleton, lazy pe gest) ---------- */
+  var _actx=null, _muted=true;
+  DEI.audio = {
+    ctx:function(){
+      if(_actx===null){ try{ var AC=window.AudioContext||window.webkitAudioContext; _actx=AC?new AC():false; }catch(e){ _actx=false; } }
+      if(_actx && _actx.state==='suspended'){ try{ _actx.resume(); }catch(e){} }
+      return _actx||null;
+    },
+    setMuted:function(m){ _muted=!!m; },
+    muted:function(){ return _muted; },
+    /* notă scurtă; freq în Hz, dur în secunde */
+    blip:function(freq, dur, type, gain){
+      if(_muted) return;
+      var ctx=DEI.audio.ctx(); if(!ctx) return;
+      try{
+        var t=ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain();
+        o.type=type||'triangle'; o.frequency.value=freq;
+        g.gain.setValueAtTime(0.0001,t);
+        g.gain.exponentialRampToValueAtTime(gain||0.16, t+0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t+(dur||0.16));
+        o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+(dur||0.16)+0.02);
+      }catch(e){}
+    },
+    /* mapează o valoare [min,max] la o frecvență muzicală plăcută */
+    pitch:function(v, min, max){
+      var lo=220, hi=880; var r=(max>min)?(v-min)/(max-min):.5;
+      return lo*Math.pow(hi/lo, clamp(r,0,1));
+    }
+  };
+
+  /* ---------- GAMIFICARE „CUCERIRILE TALE" ---------- */
+  var STORE_KEY='dei.conquests.v1';
+  // ordinea = ordinea provinciilor pe hartă
+  var CONQUESTS=[
+    {id:'recursion-tree', name:'Arborele de recurență', sec:'#sec-1'},
+    {id:'binary-search',  name:'Căutarea binară',       sec:'#sec-2'},
+    {id:'minmax',         name:'Min/Max simultan',      sec:'#sec-3'},
+    {id:'merge-sort',     name:'Merge Sort',            sec:'#sec-4'},
+    {id:'quicksort',      name:'Quicksort',             sec:'#sec-5'},
+    {id:'fast-pow',       name:'Exponențiere rapidă',   sec:'#sec-6'},
+    {id:'hanoi',          name:'Turnul din Hanoi',      sec:'#sec-7'},
+    {id:'master',         name:'Teorema Master',        sec:'#sec-8'},
+    {id:'quiz',           name:'Banca de probleme',     sec:'#sec-9'},
+    {id:'detective',      name:'Detectivul de algoritmi', sec:'#sec-9'}
+  ];
+  DEI.CONQUESTS=CONQUESTS;
+  var _state=loadState();
+  function loadState(){
+    try{ var raw=localStorage.getItem(STORE_KEY); if(!raw) return {}; var o=JSON.parse(raw); return (o&&typeof o==='object')?o:{}; }
+    catch(e){ return {}; }
+  }
+  function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(_state)); }catch(e){} }
+  DEI.isConquered=function(id){ return !!_state[id]; };
+  DEI.count=function(){ var c=0; CONQUESTS.forEach(function(q){ if(_state[q.id]) c++; }); return c; };
+  var _listeners=[];
+  DEI.onConquest=function(fn){ _listeners.push(fn); };
+  DEI.conquer=function(id){
+    if(_state[id]) return false;        // deja cucerit
+    if(!CONQUESTS.some(function(q){return q.id===id;})) return false;
+    _state[id]=Date.now(); saveState();
+    DEI.audio.blip(523.25,.12,'triangle',.12); setTimeout(function(){DEI.audio.blip(783.99,.18,'triangle',.12);},90);
+    _listeners.forEach(function(fn){ try{ fn(id); }catch(e){} });
+    return true;
+  };
+  DEI.resetConquests=function(){ _state={}; saveState(); _listeners.forEach(function(fn){ try{ fn(null); }catch(e){} }); };
+
+  /* HUD + bara de sus + sigiliile din cuprins reacționează la cuceriri */
+  function refreshGlobalProgress(){
+    var c=DEI.count(), total=CONQUESTS.length;
+    var hc=$('#hudCount'); if(hc) hc.textContent=c;
+    var ht=$('#hudTotal'); if(ht) ht.textContent=total;
+    var fill=$('#campaignFill'); if(fill) fill.style.width=(100*c/total)+'%';
+    // sigilii cuprins
+    $all('#tocList a[data-conq]').forEach(function(a){
+      var seal=a.querySelector('[data-seal]');
+      if(seal) seal.classList.toggle('toc__seal--done', DEI.isConquered(a.getAttribute('data-conq')));
+    });
+  }
+  DEI.onConquest(refreshGlobalProgress);
+
+  /* ---------- REGISTRU de feature-uri (izolare prin try/catch) ---------- */
+  var FEATURES=[];
+  DEI.register=function(name, fn){ FEATURES.push({name:name, fn:fn}); };
+  DEI.runAll=function(){
+    FEATURES.forEach(function(f){
+      try{ f.fn(); }
+      catch(e){ if(window.console&&console.error) console.error('[DEI feature: '+f.name+']', e); }
+    });
+  };
+
+  /* ---------- scrollspy pentru cuprins ---------- */
+  function initScrollspy(){
+    var links=$all('#tocList a[href^="#sec-"]');
+    var map={}; links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s) map[id]=a; });
+    if(!('IntersectionObserver' in window)) return;
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          links.forEach(function(a){ a.removeAttribute('aria-current'); });
+          var a=map[en.target.id]; if(a) a.setAttribute('aria-current','true');
+        }
+      });
+    }, {rootMargin:'-30% 0px -60% 0px', threshold:0});
+    Object.keys(map).forEach(function(id){ io.observe(document.getElementById(id)); });
+  }
+
+  /* ---------- reveal staggered (regiuni care apar pe rând) ---------- */
+  function initReveal(){
+    var items=$all('.fade-in');
+    if(DEI.reducedMotion() || !('IntersectionObserver' in window)){ items.forEach(function(n){n.classList.add('in');}); return; }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, {rootMargin:'0px 0px -8% 0px', threshold:.08});
+    items.forEach(function(n){ io.observe(n); });
+  }
+  DEI.initReveal=initReveal;
+
+  /* ---------- bootstrap ---------- */
+  function boot(){
+    DEI.runAll();
+    try{ refreshGlobalProgress(); }catch(e){}
+    try{ initScrollspy(); }catch(e){}
+    try{ initReveal(); }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  /* ============ helper: stea de sigiliu (SVG path) ============ */
+  function starPath(cx, cy, r){
+    var pts='', spikes=5, inner=r*0.45;
+    for(var i=0;i<spikes*2;i++){
+      var rad=(i%2===0)?r:inner, a=(Math.PI/spikes)*i - Math.PI/2;
+      pts += (i?'L':'M') + (cx+Math.cos(a)*rad).toFixed(1) + ' ' + (cy+Math.sin(a)*rad).toFixed(1) + ' ';
+    }
+    return pts+'Z';
+  }
+  function svgSeal(cx, cy, r){
+    return svg('g', {}, [
+      svg('circle', {cx:cx, cy:cy, r:r, fill:'#8E2420', stroke:'#6E1A17', 'stroke-width':1.5}),
+      svg('circle', {cx:cx, cy:cy, r:r*0.78, fill:'none', stroke:'rgba(243,217,160,.5)', 'stroke-width':1}),
+      svg('path', {d:starPath(cx, cy, r*0.6), fill:'#F3D9A0'})
+    ]);
+  }
+  DEI.svgSeal=svgSeal;
+
+  var STAR_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.9 7.5 16.8l.9-5L4.8 8.3l5-.7z" fill="#F3D9A0"/></svg>';
+  var LOCK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 11V8a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  var DOT_DONE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#8E2420"/><path d="M8.5 12.5l2.5 2.5 4.5-5" fill="none" stroke="#F3D9A0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var DOT_TODO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#5A4A36" stroke-width="1.5" stroke-dasharray="2 2"/></svg>';
+
+  /* ============ MODUL: tab-uri de cod + copiere ============ */
+  DEI.register('code-tabs', function(){
+    function fallbackCopy(t){ try{ var ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); }catch(e){} }
+    $all('[data-code]').forEach(function(block){
+      var tabs=$all('.code__tab', block), panels=$all('.code__panel', block);
+      function select(idx){
+        tabs.forEach(function(t,i){ var on=i===idx; t.setAttribute('aria-selected', on?'true':'false'); t.tabIndex=on?0:-1; });
+        panels.forEach(function(p,i){ if(i===idx) p.removeAttribute('hidden'); else p.setAttribute('hidden',''); });
+      }
+      tabs.forEach(function(t,i){
+        t.tabIndex=(i===0)?0:-1;
+        t.addEventListener('click', function(){ select(i); });
+        t.addEventListener('keydown', function(e){
+          var n;
+          if(e.key==='ArrowRight'||e.key==='ArrowDown') n=(i+1)%tabs.length;
+          else if(e.key==='ArrowLeft'||e.key==='ArrowUp') n=(i-1+tabs.length)%tabs.length;
+          else if(e.key==='Home') n=0; else if(e.key==='End') n=tabs.length-1; else return;
+          e.preventDefault(); select(n); tabs[n].focus();
+        });
+      });
+      var copy=$('[data-copy]', block);
+      if(copy) copy.addEventListener('click', function(){
+        var vis=panels.filter(function(p){ return !p.hasAttribute('hidden'); })[0] || panels[0];
+        var txt=vis?vis.textContent:'';
+        function done(){ copy.classList.add('ok'); var old=copy.getAttribute('title'); copy.setAttribute('title','Copiat!'); setTimeout(function(){ copy.classList.remove('ok'); copy.setAttribute('title', old||'Copiază codul'); }, 1200); }
+        if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt); done(); });
+        else { fallbackCopy(txt); done(); }
+      });
+    });
+  });
+
+  /* ============ MODUL: scrollytelling (împărțire & cucerire) ============ */
+  DEI.register('scrolly', function(){
+    var root=$('#scrolly-divide'); if(!root) return;
+    var stage=$('#scrollySvg'), status=$('#scrollyStatus');
+    var steps=$all('.scrolly__step', root);
+    var X0=40, X1=560, Y=110, H=90;
+    var STEPS=[
+      {parts:1, conq:false, label:'Provincia întreagă · n = 8', status:'Teritoriul inițial — prea mare pentru o singură bătălie.'},
+      {parts:2, conq:false, label:'Divide · 2 regiuni de n/2', status:'O graniță împarte provincia în două.'},
+      {parts:4, conq:false, label:'Divide · 4 regiuni de n/4', status:'Fiecare regiune se împarte mai departe.'},
+      {parts:8, conq:true,  label:'Stăpânește · regiuni elementare cucerite', status:'Regiunile mici se cuceresc direct — sigiliu pe fiecare.'},
+      {parts:1, conq:true,  label:'Combină · imperiu unificat', status:'Soluțiile se unesc: întregul teritoriu, cucerit.'}
+    ];
+    function render(i){
+      var s=STEPS[clamp(i,0,STEPS.length-1)];
+      clear(stage);
+      stage.appendChild(svg('text',{x:300, y:40, 'text-anchor':'middle', 'font-family':'Cinzel,serif', 'font-size':18, fill:'#8E2420', 'font-weight':700, text:s.label}));
+      var n=s.parts, w=(X1-X0)/n;
+      for(var k=0;k<n;k++){
+        var x=X0+k*w;
+        stage.appendChild(svg('rect',{x:x+3, y:Y, width:w-6, height:H, rx:4,
+          fill: s.conq ? 'rgba(76,107,91,.35)' : '#E7D8B5',
+          stroke: s.conq ? '#4C6B5B' : '#5A4A36', 'stroke-width': s.conq?2:1.5}));
+        if(s.conq){
+          var sr = n===1 ? 30 : 16;
+          stage.appendChild(svgSeal(x+w/2, Y+H/2, sr));
+        }
+      }
+      // borduri de divizare (aurii) între regiuni
+      for(var b=1;b<n;b++){
+        var bx=X0+b*w;
+        stage.appendChild(svg('line',{x1:bx, y1:Y-10, x2:bx, y2:Y+H+10, stroke:'#B5862E', 'stroke-width':2, 'stroke-dasharray':'4 4'}));
+      }
+      stage.appendChild(svg('text',{x:300, y:Y+H+34, 'text-anchor':'middle', 'font-family':'EB Garamond,serif', 'font-size':14, fill:'#5A4A36',
+        text: s.conq ? (n===1?'Imperiu unificat':'Regiuni cucerite') : ('Regiuni de cucerit: '+n)}));
+      if(status) status.textContent=s.status;
+    }
+    render(0);
+    if(DEI.reducedMotion() || !('IntersectionObserver' in window)){
+      steps.forEach(function(st){ st.classList.add('active'); });
+      render(STEPS.length-1);
+      return;
+    }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          steps.forEach(function(st){ st.classList.remove('active'); });
+          en.target.classList.add('active');
+          render(parseInt(en.target.getAttribute('data-step'),10)||0);
+        }
+      });
+    }, {rootMargin:'-45% 0px -45% 0px', threshold:0});
+    steps.forEach(function(st){ io.observe(st); });
+  });
+
+  /* ============ MODUL: harta campaniei (gamificare) ============ */
+  DEI.register('campaign', function(){
+    var stage=$('#lab-campaign .lab__stage'); if(!stage) return;
+    clear(stage);
+    var provinces=el('div',{class:'provinces', id:'provinces'});
+    var map=el('div',{class:'campaign__map'}, [provinces]);
+    var count=el('b',{id:'campCount', text:'0'});
+    var fill=el('div',{class:'progressbar__fill', id:'campProgFill'});
+    var list=el('ul',{class:'conquest-list', id:'conquestList'});
+    var resetBtn=el('button',{class:'btn btn--ghost btn--sm', id:'resetConq', type:'button'}, 'Resetează campania');
+    var legend=el('div',{class:'campaign__legend'}, [
+      el('div',{class:'scoreline'}, [count, document.createTextNode(' / '+CONQUESTS.length+' provincii cucerite')]),
+      el('div',{class:'progressbar', role:'progressbar', 'aria-label':'Progresul campaniei'}, [fill]),
+      el('div',{class:'muted', style:'font-size:.85rem', text:'Termină laboratoarele și quiz-ul pentru a pune sigiliile.'}),
+      list, resetBtn
+    ]);
+    stage.appendChild(el('div',{class:'campaign'}, [map, legend]));
+
+    function render(newlyId){
+      clear(provinces);
+      CONQUESTS.forEach(function(q){
+        var done=DEI.isConquered(q.id);
+        var seal=el('div',{class:'seal'+(done?'':' seal--locked')+(newlyId===q.id?' seal--stamp':''), html:done?STAR_SVG:LOCK_SVG, 'aria-hidden':'true'});
+        var cell=el('button',{class:'province'+(done?' done':''), type:'button', 'aria-label':(done?'Cucerit: ':'Încă necucerit: ')+q.name+'. Mergi la secțiunea respectivă.'}, [seal, el('div',{class:'province__name', text:q.name})]);
+        cell.addEventListener('click', function(){ var t=document.querySelector(q.sec); if(t) t.scrollIntoView({behavior:DEI.reducedMotion()?'auto':'smooth', block:'start'}); });
+        provinces.appendChild(cell);
+      });
+      var c=DEI.count();
+      count.textContent=c;
+      fill.style.width=(100*c/CONQUESTS.length)+'%';
+      clear(list);
+      CONQUESTS.forEach(function(q){
+        var done=DEI.isConquered(q.id);
+        list.appendChild(el('li',{class:done?'done':''}, [ el('span',{class:'dot', html:done?DOT_DONE:DOT_TODO}), document.createTextNode(q.name) ]));
+      });
+    }
+    resetBtn.addEventListener('click', function(){
+      if(window.confirm('Sigur resetezi toate cuceririle? Progresul salvat va fi șters.')) DEI.resetConquests();
+    });
+    DEI.onConquest(function(id){ render(id); });
+    render();
+  });
+
+  /* ============ MODUL: FEATURE 1 — arbore de recurență sincronizat ============ */
+  DEI.register('rectree', function(){
+    var lab=document.getElementById('lab-rectree'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+
+    var N=8, values=[5,2,8,1,9,3,7,4];
+    var M=28, CW=62, SY=12, SH=42, TOP=124, LVL=64;
+
+    var maxDepth=0;
+    function build(lo,hi,depth){
+      maxDepth=Math.max(maxDepth,depth);
+      var nd={lo:lo,hi:hi,depth:depth};
+      if(lo===hi){ nd.leaf=true; nd.x=M+lo*CW+CW/2; }
+      else{ var m=Math.floor((lo+hi)/2); nd.m=m; nd.left=build(lo,m,depth+1); nd.right=build(m+1,hi,depth+1); nd.x=(nd.left.x+nd.right.x)/2; }
+      nd.y=TOP+depth*LVL; return nd;
+    }
+    var root=build(0,N-1,0);
+    var W=M*2+N*CW, HH=TOP+maxDepth*LVL+34;
+
+    var steps=[];
+    (function gen(nd){
+      steps.push({k:'enter',n:nd});
+      if(nd.leaf){ steps.push({k:'conquer',n:nd}); return; }
+      steps.push({k:'divide',n:nd}); gen(nd.left); gen(nd.right); steps.push({k:'combine',n:nd});
+    })(root);
+
+    var s=svg('svg',{class:'svg-stage',viewBox:'0 0 '+W+' '+HH,role:'img','aria-label':'Arbore de recurență sincronizat cu vectorul (fâșia de teritoriu)'});
+    var cells=[], overlay=svg('g',{}), seals=svg('g',{}), edgeG=svg('g',{}), nodeG=svg('g',{});
+    for(var i=0;i<N;i++){
+      var cx=M+i*CW;
+      var rc=svg('rect',{x:cx+2,y:SY,width:CW-4,height:SH,rx:4,fill:'#E7D8B5',stroke:'#5A4A36','stroke-width':1.2}); cells.push(rc); s.appendChild(rc);
+      s.appendChild(svg('text',{x:cx+CW/2,y:SY+SH/2+5,'text-anchor':'middle',class:'cell-label',text:String(values[i])}));
+    }
+    s.appendChild(overlay); s.appendChild(edgeG); s.appendChild(nodeG); s.appendChild(seals);
+
+    function selectNode(nd){
+      clear(overlay);
+      overlay.appendChild(svg('rect',{x:M+nd.lo*CW+1,y:SY-3,width:(nd.hi-nd.lo+1)*CW-2,height:SH+6,rx:5,fill:'none',stroke:'#8E2420','stroke-width':2,'stroke-dasharray':'5 4'}));
+      setStatus('Segment ['+nd.lo+'…'+nd.hi+'] — '+(nd.hi-nd.lo+1)+' element(e).');
+    }
+    (function place(nd){
+      if(nd.left){
+        nd._eL=svg('line',{x1:nd.x,y1:nd.y,x2:nd.left.x,y2:nd.left.y,stroke:'#5A4A36','stroke-width':1.4,opacity:.1});
+        nd._eR=svg('line',{x1:nd.x,y1:nd.y,x2:nd.right.x,y2:nd.right.y,stroke:'#5A4A36','stroke-width':1.4,opacity:.1});
+        edgeG.appendChild(nd._eL); edgeG.appendChild(nd._eR); place(nd.left); place(nd.right);
+      }
+      var g=svg('g',{class:'rt-node',tabindex:'0',role:'button','aria-label':'Segment de la indicele '+nd.lo+' la '+nd.hi,opacity:.16,style:'cursor:pointer'});
+      nd._c=svg('circle',{cx:nd.x,cy:nd.y,r:16,fill:'#E7D8B5',stroke:'#5A4A36','stroke-width':1.6});
+      g.appendChild(nd._c);
+      g.appendChild(svg('text',{x:nd.x,y:nd.y+5,'text-anchor':'middle','font-family':'IBM Plex Mono,monospace','font-size':'13',fill:'#2A1E12',text:String(nd.hi-nd.lo+1)}));
+      nd._g=g;
+      g.addEventListener('click',function(){ selectNode(nd); });
+      g.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); selectNode(nd); } });
+      nodeG.appendChild(g);
+    })(root);
+
+    var statusEl=el('p',{class:'statusline','aria-live':'polite'},'Apasă „Redă” pentru a împărți și cuceri teritoriul. Click pe orice nod evidențiază segmentul.');
+    function setStatus(t){ statusEl.textContent=t; }
+
+    function applyUpTo(k){
+      (function reset(nd){ nd._g.setAttribute('opacity','.16'); nd._c.setAttribute('fill','#E7D8B5'); nd._c.setAttribute('stroke','#5A4A36'); nd._c.setAttribute('stroke-width','1.6'); if(nd.left){ nd._eL.setAttribute('opacity','.1'); nd._eR.setAttribute('opacity','.1'); reset(nd.left); reset(nd.right); } })(root);
+      cells.forEach(function(r){ r.setAttribute('fill','#E7D8B5'); }); clear(overlay); clear(seals);
+      var last=null;
+      for(var i=0;i<=k && i<steps.length;i++){
+        var st=steps[i], nd=st.n; last=st;
+        if(st.k==='enter'){ nd._g.setAttribute('opacity','1'); }
+        else if(st.k==='divide'){ if(nd._eL){ nd._eL.setAttribute('opacity','.65'); nd._eR.setAttribute('opacity','.65'); } overlay.appendChild(svg('line',{x1:M+(nd.m+1)*CW,y1:SY-6,x2:M+(nd.m+1)*CW,y2:SY+SH+6,stroke:'#B5862E','stroke-width':2,'stroke-dasharray':'4 4'})); }
+        else if(st.k==='conquer'){ cells[nd.lo].setAttribute('fill','rgba(76,107,91,.42)'); nd._c.setAttribute('fill','rgba(76,107,91,.5)'); seals.appendChild(svgSeal(M+nd.lo*CW+CW/2, SY+SH/2, 11)); }
+        else if(st.k==='combine'){ nd._c.setAttribute('fill','rgba(76,107,91,.5)'); for(var c=nd.lo;c<=nd.hi;c++) cells[c].setAttribute('fill','rgba(76,107,91,.28)'); }
+      }
+      if(last){ var nd2=last.n; nd2._c.setAttribute('stroke','#8E2420'); nd2._c.setAttribute('stroke-width','2.6');
+        var msg={enter:'Apel recursiv pe ['+nd2.lo+'…'+nd2.hi+'].',divide:'Divide ['+nd2.lo+'…'+nd2.hi+'] → ['+nd2.lo+'…'+nd2.m+'] și ['+(nd2.m+1)+'…'+nd2.hi+'].',conquer:'Caz de bază: poziția '+nd2.lo+' este cucerită direct.',combine:'Combină soluțiile pe ['+nd2.lo+'…'+nd2.hi+'].'};
+        setStatus(msg[last.k]||''); }
+      else setStatus('Teritoriul inițial — apasă „Redă”.');
+    }
+
+    var idx=-1, playing=false, timer=null;
+    var bPlay=el('button',{class:'btn',type:'button'},'Redă'), bStep=el('button',{class:'btn btn--ghost',type:'button'},'Pas'), bReset=el('button',{class:'btn btn--ghost',type:'button'},'Resetează');
+    function upd(){ bPlay.textContent=playing?'Pauză':'Redă'; }
+    function go(i){ idx=clamp(i,-1,steps.length-1); applyUpTo(idx); if(idx===steps.length-1){ DEI.conquer('recursion-tree'); stop(); } }
+    function tick(){ if(!playing) return; if(idx>=steps.length-1){ stop(); return; } go(idx+1); timer=setTimeout(tick,560); }
+    function start(){ if(idx>=steps.length-1) go(-1); if(DEI.reducedMotion()){ go(steps.length-1); return; } playing=true; upd(); tick(); }
+    function stop(){ playing=false; if(timer) clearTimeout(timer); upd(); }
+    bPlay.addEventListener('click',function(){ if(playing) stop(); else start(); });
+    bStep.addEventListener('click',function(){ stop(); go(idx+1); });
+    bReset.addEventListener('click',function(){ stop(); go(-1); });
+
+    stage.appendChild(el('div',{class:'btn-row'},[bPlay,bStep,bReset]));
+    stage.appendChild(s);
+    stage.appendChild(statusEl);
+    applyUpTo(-1);
+  });
+
+  /* ============ MODUL: FEATURE 2+3 — player Merge Sort + sonificare ============ */
+  DEI.register('merge', function(){
+    var lab=document.getElementById('lab-merge'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+
+    var base=[5,2,8,1,9,3,7,4];
+    var CODE=['mergeSort(lo, hi):','  dacă lo ≥ hi: întoarce','  m = (lo + hi) / 2','  mergeSort(lo, m)','  mergeSort(m+1, hi)','  interclasare(lo, m, hi)','interclasare(lo, m, hi):','  i = lo; j = m+1; aux = [ ]','  cât timp i ≤ m și j ≤ hi:','    dacă v[i] ≤ v[j]: aux ← v[i]; i++','    altfel: aux ← v[j]; j++','  copiază restul; aux → v[lo…hi]'];
+
+    var frames, arr, stack, maxVal;
+    function genFrames(src){
+      frames=[]; arr=src.slice(); stack=[]; maxVal=Math.max.apply(null,arr);
+      function snap(line,range,cmp,w,sound){ frames.push({arr:arr.slice(),line:line,stack:stack.slice(),range:range?range.slice():null,cmp:cmp?cmp.slice():null,w:(w==null?null:w),sound:(sound==null?null:sound)}); }
+      function msort(lo,hi){
+        stack.push('mergeSort('+lo+','+hi+')'); snap(0,[lo,hi],null,null,null);
+        if(lo>=hi){ snap(1,[lo,hi],null,null,null); stack.pop(); return; }
+        var m=Math.floor((lo+hi)/2); snap(2,[lo,hi],null,null,null);
+        snap(3,[lo,m],null,null,null); msort(lo,m);
+        snap(4,[m+1,hi],null,null,null); msort(m+1,hi);
+        snap(5,[lo,hi],null,null,null); merge(lo,m,hi); stack.pop();
+      }
+      function merge(lo,m,hi){
+        stack.push('interclasare('+lo+','+hi+')'); snap(6,[lo,hi],null,null,null);
+        var i=lo,j=m+1,aux=[]; snap(7,[lo,hi],null,null,null);
+        while(i<=m&&j<=hi){ snap(8,[lo,hi],[i,j],null,null);
+          if(arr[i]<=arr[j]){ snap(9,[lo,hi],[i,j],null,null); aux.push(arr[i++]); }
+          else{ snap(10,[lo,hi],[i,j],null,null); aux.push(arr[j++]); } }
+        while(i<=m) aux.push(arr[i++]); while(j<=hi) aux.push(arr[j++]);
+        snap(11,[lo,hi],null,null,null);
+        for(var t=0;t<aux.length;t++){ arr[lo+t]=aux[t]; snap(11,[lo,hi],null,lo+t,aux[t]); }
+        stack.pop();
+      }
+      msort(0,arr.length-1); snap(-1,[0,arr.length-1],null,null,null);
+    }
+    genFrames(base);
+
+    var n=base.length, BW=44, BH=150, padB=20, BWv=n*BW, BHv=BH+30;
+    var bars=[], svgB=svg('svg',{class:'svg-stage',viewBox:'0 0 '+BWv+' '+BHv,role:'img','aria-label':'Bare Merge Sort: înălțimea = valoarea'});
+    var rangeBox=svg('rect',{x:0,y:0,width:0,height:0,fill:'rgba(181,134,46,.14)',stroke:'#B5862E','stroke-width':1,'stroke-dasharray':'4 3',rx:4,opacity:0}); svgB.appendChild(rangeBox);
+    for(var b=0;b<n;b++){ var g={}; g.rect=svg('rect',{x:b*BW+5,width:BW-10,rx:3}); g.lbl=svg('text',{x:b*BW+BW/2,y:BHv-6,'text-anchor':'middle',class:'cell-label'}); bars.push(g); svgB.appendChild(g.rect); svgB.appendChild(g.lbl); }
+
+    var stackBox=el('div',{class:'callstack','aria-label':'Stiva de apeluri'});
+    var codeBox=el('div',{class:'codeview','aria-label':'Cod sincronizat'}); var codeLines=[];
+    CODE.forEach(function(t,i){ var ln=el('span',{class:'ln',text:t}); codeLines.push(ln); codeBox.appendChild(ln); });
+
+    var statusEl=el('p',{class:'statusline','aria-live':'polite'});
+
+    function render(f){
+      bars.forEach(function(g,i){
+        var v=f.arr[i], h=Math.round(8+v/maxVal*(BH-8)), y=BHv-30-h;
+        g.rect.setAttribute('y',y); g.rect.setAttribute('height',h); g.lbl.setAttribute('y',BHv-8); g.lbl.textContent=v;
+        var fill='#3C5066';
+        if(f.line===-1) fill='#4C6B5B';
+        if(f.cmp&&(i===f.cmp[0]||i===f.cmp[1])) fill='#8E2420';
+        if(f.w===i) fill='#B5862E';
+        g.rect.setAttribute('fill',fill);
+      });
+      if(f.range){ rangeBox.setAttribute('opacity',1); rangeBox.setAttribute('x',f.range[0]*BW+2); rangeBox.setAttribute('width',(f.range[1]-f.range[0]+1)*BW-4); rangeBox.setAttribute('y',2); rangeBox.setAttribute('height',BHv-26); }
+      else rangeBox.setAttribute('opacity',0);
+      clear(stackBox);
+      if(!f.stack.length) stackBox.appendChild(el('div',{class:'callstack__empty',text:'(stiva goală)'}));
+      else f.stack.forEach(function(fr,i){ stackBox.appendChild(el('div',{class:'callstack__frame'+(i===f.stack.length-1?' top':''),text:fr})); });
+      codeLines.forEach(function(ln,i){ ln.classList.toggle('active', i===f.line); });
+      var msg;
+      if(f.line===-1) msg='Sortat. Imperiul este unificat.';
+      else if(f.cmp) msg='Compar v['+f.cmp[0]+']='+f.arr[f.cmp[0]]+' cu v['+f.cmp[1]+']='+f.arr[f.cmp[1]]+'.';
+      else if(f.w!=null) msg='Scriu '+f.arr[f.w]+' pe poziția '+f.w+'.';
+      else if(f.range) msg='Lucrez pe segmentul ['+f.range[0]+'…'+f.range[1]+'].';
+      else msg='';
+      statusEl.textContent=msg;
+      if(f.sound!=null) DEI.audio.blip(DEI.audio.pitch(f.sound,1,maxVal),.14,'triangle',.13);
+    }
+
+    var idx=0, playing=false, timer=null, delay=440;
+    var bPlay=el('button',{class:'btn',type:'button'},'Redă'), bStep=el('button',{class:'btn btn--ghost',type:'button'},'Pas'), bReset=el('button',{class:'btn btn--ghost',type:'button'},'Amestecă');
+    var bSound=el('button',{class:'iconbtn',type:'button','aria-pressed':'false','aria-label':'Activează sunetul (sonificare)',title:'Sonificare'});
+    bSound.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a4 4 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    function upd(){ bPlay.textContent=playing?'Pauză':'Redă'; }
+    function go(i){ idx=clamp(i,0,frames.length-1); render(frames[idx]); if(idx===frames.length-1){ DEI.conquer('merge-sort'); stop(); } }
+    function tick(){ if(!playing) return; if(idx>=frames.length-1){ stop(); return; } go(idx+1); timer=setTimeout(tick,delay); }
+    function start(){ if(idx>=frames.length-1) go(0); if(DEI.reducedMotion()){ go(frames.length-1); return; } playing=true; upd(); tick(); }
+    function stop(){ playing=false; if(timer) clearTimeout(timer); upd(); }
+    bPlay.addEventListener('click',function(){ if(playing) stop(); else start(); });
+    bStep.addEventListener('click',function(){ stop(); go(idx+1); });
+    bReset.addEventListener('click',function(){ stop(); var a=base.slice(); for(var k=a.length-1;k>0;k--){ var r=Math.floor(((k*2654435761)%(k+1))); var tmp=a[k]; a[k]=a[r]; a[r]=tmp; } base=a; genFrames(base); idx=0; render(frames[0]); });
+    bSound.addEventListener('click',function(){ var on=bSound.getAttribute('aria-pressed')!=='true'; bSound.setAttribute('aria-pressed',on?'true':'false'); bSound.setAttribute('aria-label',(on?'Dezactivează':'Activează')+' sunetul (sonificare)'); DEI.audio.setMuted(!on); if(on){ DEI.audio.ctx(); DEI.audio.blip(440,.12,'triangle',.12); } });
+
+    var spd=el('input',{type:'range',min:'120',max:'900',value:String(delay),'aria-label':'Viteză'}); spd.addEventListener('input',function(){ delay=1020-parseInt(spd.value,10); spd.style.setProperty('--p',((spd.value-120)/(900-120)*100)+'%'); });
+    var spdWrap=el('label',{class:'control',style:'flex:0 0 140px'},[el('span',{text:'Viteză'}),spd]);
+
+    stage.appendChild(el('div',{class:'wrow'},[el('div',{class:'btn-row',style:'margin:0'},[bPlay,bStep,bReset,bSound]),spdWrap]));
+    stage.appendChild(el('div',{class:'split2'},[ el('div',{},[svgB,statusEl]), el('div',{},[ el('h4',{style:'margin:.2em 0 .4em',text:'Stiva de apeluri'}), stackBox, el('h4',{style:'margin:.7em 0 .4em',text:'Cod'}), codeBox ]) ]));
+    render(frames[0]);
+  });
+
+  /* ============ MODUL: FEATURE 4 — căutare binară interactivă + joc ============ */
+  DEI.register('binary', function(){
+    var lab=document.getElementById('lab-binary'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+    var arr=[3,7,12,18,21,27,33,40,45,52,60,68,75,81,90], ABSENT=37;
+    var n=arr.length, CW=42, HH=66, W=n*CW;
+
+    var svgC=svg('svg',{class:'svg-stage',viewBox:'0 0 '+W+' '+HH,role:'img','aria-label':'Vector sortat pentru căutare binară'});
+    var rects=[], sealL=svg('g',{});
+    for(var i=0;i<n;i++){ (function(i){
+      var x=i*CW;
+      var r=svg('rect',{x:x+2,y:8,width:CW-4,height:36,rx:4,fill:'#E7D8B5',stroke:'#5A4A36','stroke-width':1.2,style:'cursor:pointer',tabindex:'0',role:'button','aria-label':'Valoarea '+arr[i]+' la indicele '+i});
+      r.addEventListener('click',function(){ onCell(i); });
+      r.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); onCell(i); } });
+      rects.push(r); svgC.appendChild(r);
+      svgC.appendChild(svg('text',{x:x+CW/2,y:31,'text-anchor':'middle',class:'cell-label',text:String(arr[i])}));
+      svgC.appendChild(svg('text',{x:x+CW/2,y:HH-7,'text-anchor':'middle','font-family':'IBM Plex Mono,monospace','font-size':'9',fill:'#5A4A36',text:String(i)}));
+    })(i); }
+    svgC.appendChild(sealL);
+
+    var target=arr[9], steps=[], si=-1, bin=0, game=false, score=0, gi=0, done=false;
+    function compute(t){ steps=[]; var lo=0,hi=n-1; while(lo<=hi){ var mid=Math.floor((lo+hi)/2); var dec=arr[mid]===t?'eq':(arr[mid]<t?'lt':'gt'); steps.push({lo:lo,hi:hi,mid:mid,dec:dec}); if(dec==='eq') break; if(dec==='lt') lo=mid+1; else hi=mid-1; } }
+    var binEl, linEl, scoreEl, statusEl, fbEl;
+    function paint(){
+      var cur=si>=0?steps[si]:null, lo=cur?cur.lo:0, hi=cur?cur.hi:n-1;
+      rects.forEach(function(r,i){
+        if(i<lo||i>hi){ r.setAttribute('fill','#d3c5a4'); r.setAttribute('opacity','.45'); }
+        else { r.setAttribute('fill','#E7D8B5'); r.setAttribute('opacity','1'); }
+        r.setAttribute('stroke','#5A4A36'); r.setAttribute('stroke-width','1.2');
+      });
+      if(cur){ var r=rects[cur.mid]; if(cur.dec==='eq'){ r.setAttribute('fill','rgba(76,107,91,.55)'); r.setAttribute('stroke','#4C6B5B'); r.setAttribute('stroke-width','2.2'); } else { r.setAttribute('fill','rgba(178,58,51,.3)'); r.setAttribute('stroke','#8E2420'); r.setAttribute('stroke-width','2.4'); } }
+    }
+    function readout(){ binEl.textContent=bin; linEl.textContent=done?(steps.length?(steps[steps.length-1].dec==='eq'?(steps[steps.length-1].mid+1):n):n):'—'; scoreEl.textContent=score; }
+    function setStatus(t){ statusEl.textContent=t; } function fb(t,ok){ fbEl.textContent=t; fbEl.className='feedback '+(ok?'feedback--ok':'feedback--no'); }
+    function setTarget(t){ target=t; compute(t); si=-1; bin=0; gi=0; done=false; clear(sealL); paint(); readout(); fb('',true); setStatus('Țintă: '+t+'. '+(game?'Click pe celula pe care crezi că o verifică algoritmul în continuare.':'Apasă „Pas” sau „Auto”, ori click pe o celulă ca s-o cauți.')); }
+    function finish(){ done=true; var lastm=steps[steps.length-1]; if(lastm.dec==='eq'){ sealL.appendChild(svgSeal(lastm.mid*CW+CW/2,26,13)); setStatus('Găsit la indicele '+lastm.mid+' din '+(bin)+' comparații'+(game?(' · scor joc: '+score):'')+'.'); } else { setStatus('Valoare absentă — confirmat în '+bin+' comparații.'); } readout(); DEI.conquer('binary-search'); }
+    function reveal(){ if(si>=steps.length-1){ return; } si++; bin++; paint(); readout(); var st=steps[si]; if(st.dec==='eq'){ finish(); } else setStatus('v['+st.mid+']='+arr[st.mid]+(st.dec==='lt'?' < ':' > ')+target+' → abandonez jumătatea '+(st.dec==='lt'?'stângă':'dreaptă')+'.'); }
+    function onCell(i){
+      if(game){ if(done) return; var st=steps[gi]; var ok=(i===st.mid); if(ok) score++; si=gi; bin=gi+1; paint(); readout(); fb(ok?('Corect! Mijlocul este indicele '+st.mid+'.'):('Nu — mijlocul corect e indicele '+st.mid+' (valoarea '+arr[st.mid]+').'),ok); gi++; if(st.dec==='eq'){ finish(); } else setStatus('Interval rămas ['+steps[gi].lo+'…'+steps[gi].hi+']. Unde se uită în continuare?'); }
+      else { setTarget(arr[i]); }
+    }
+
+    // controale
+    var sel=el('select',{'aria-label':'Alege ținta',style:'font:inherit;padding:.35em .5em;border:1px solid var(--line-strong);border-radius:6px;background:var(--parchment);color:var(--ink)'});
+    arr.forEach(function(v){ sel.appendChild(el('option',{value:String(v),text:String(v)})); });
+    sel.appendChild(el('option',{value:String(ABSENT),text:ABSENT+' (absent)'}));
+    sel.value=String(target); sel.addEventListener('change',function(){ setTarget(parseInt(sel.value,10)); });
+    var bStep=el('button',{class:'btn btn--ghost',type:'button'},'Pas');
+    var bAuto=el('button',{class:'btn',type:'button'},'Auto');
+    var bReset=el('button',{class:'btn btn--ghost',type:'button'},'Reset');
+    var bGame=el('button',{class:'iconbtn',type:'button','aria-pressed':'false',style:'width:auto;padding:0 .8em;font-family:var(--f-title);letter-spacing:.04em;text-transform:uppercase;font-size:.74rem','aria-label':'Comută modul joc'},'Mod joc');
+    bStep.addEventListener('click',function(){ if(game){ setStatus('În modul joc, click pe celule pentru a ghici.'); return; } reveal(); });
+    bAuto.addEventListener('click',function(){ if(game) return; if(DEI.reducedMotion()){ while(si<steps.length-1 && !done) reveal(); return; } (function loop(){ if(done||si>=steps.length-1) return; reveal(); if(!done&&si<steps.length-1) setTimeout(loop,650); })(); });
+    bReset.addEventListener('click',function(){ setTarget(parseInt(sel.value,10)); });
+    bGame.addEventListener('click',function(){ game=!game; bGame.setAttribute('aria-pressed',game?'true':'false'); bGame.style.background=game?'var(--wax)':''; bGame.style.color=game?'#F7EFD9':''; if(game) score=0; setTarget(parseInt(sel.value,10)); });
+
+    var rd=el('div',{class:'lab__readout'});
+    binEl=el('span',{class:'v',text:'0'}); linEl=el('span',{class:'v',text:'—'}); scoreEl=el('span',{class:'v',text:'0'});
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Comparații binare: '}),binEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Liniar (poziție găsire): '}),linEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Scor joc: '}),scoreEl]));
+    statusEl=el('p',{class:'statusline','aria-live':'polite'}); fbEl=el('p',{class:'feedback','aria-live':'polite'});
+
+    stage.appendChild(el('div',{class:'wrow'},[ el('label',{class:'control',style:'flex:0 0 auto'},[el('span',{text:'Țintă'}),sel]), el('div',{class:'btn-row',style:'margin:0'},[bStep,bAuto,bReset,bGame]) ]));
+    stage.appendChild(svgC); stage.appendChild(rd); stage.appendChild(statusEl); stage.appendChild(fbEl);
+    setTarget(target);
+  });
+
+  /* ============ MODUL: FEATURE 5 — cursa forță brută vs Divide et Impera ============ */
+  DEI.register('race', function(){
+    var lab=document.getElementById('lab-race'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+    function lg2(x){ return Math.log(x)/Math.LN2; }
+    function fmtNum(x){ try{ return Math.round(x).toLocaleString('ro-RO'); }catch(e){ return String(Math.round(x)); } }
+    var scenario='search';
+    function nMax(){ return scenario==='search'?1000000:2000; }
+    function counts(N){
+      if(scenario==='search') return {brute:N, dei:Math.max(1,Math.ceil(lg2(N))), bl:'Forță brută — căutare liniară O(n)', dl:'Divide et Impera — căutare binară O(log n)'};
+      return {brute:Math.max(1,Math.round(N*(N-1)/2)), dei:Math.max(1,Math.round(N*Math.ceil(lg2(Math.max(2,N))))), bl:'Forță brută — sortare naivă O(n²)', dl:'Divide et Impera — Merge Sort O(n log n)'};
+    }
+    function sliderToN(v){ var lo=2, hi=nMax(); return Math.round(lo*Math.pow(hi/lo, v/100)); }
+
+    var sel=el('select',{'aria-label':'Scenariu',style:'font:inherit;padding:.35em .5em;border:1px solid var(--line-strong);border-radius:6px;background:var(--parchment);color:var(--ink)'});
+    sel.appendChild(el('option',{value:'search',text:'Căutare: O(n) vs O(log n)'}));
+    sel.appendChild(el('option',{value:'sort',text:'Sortare: O(n²) vs O(n log n)'}));
+    var slider=el('input',{type:'range',min:'0',max:'100',value:'55','aria-label':'Dimensiunea n'});
+    var nOut=el('output',{}); var startBtn=el('button',{class:'btn',type:'button'},'Pornește cursa');
+
+    var bruteFill=el('div',{class:'lane__fill lane__fill--brute'}); var deiFill=el('div',{class:'lane__fill lane__fill--dei'});
+    var bruteHead=el('span',{}); var deiHead=el('span',{});
+    var bruteCnt=el('span',{}); var deiCnt=el('span',{});
+    var verdict=el('p',{class:'statusline','aria-live':'polite'});
+
+    function N(){ return sliderToN(parseInt(slider.value,10)); }
+    function refreshLabels(){ var c=counts(N()); slider.style.setProperty('--p',slider.value+'%'); nOut.textContent='n = '+fmtNum(N()); bruteHead.textContent=c.bl; deiHead.textContent=c.dl; bruteCnt.textContent='0'; deiCnt.textContent='0'; bruteFill.style.width='0%'; deiFill.style.width='0%'; bruteFill.textContent=''; deiFill.textContent=''; verdict.textContent='Apasă „Pornește cursa”.'; }
+
+    var raf=null;
+    function stopRace(){ if(raf){ cancelAnimationFrame(raf); raf=null; } }
+    function race(){
+      stopRace(); var c=counts(N()); var mx=Math.max(c.brute,c.dei);
+      function paint(b,d){ bruteCnt.textContent=fmtNum(b); deiCnt.textContent=fmtNum(d); bruteFill.style.width=(100*b/mx)+'%'; deiFill.style.width=(100*d/mx)+'%'; bruteFill.textContent=fmtNum(b); deiFill.textContent=fmtNum(d); }
+      function finalVerdict(){ var ratio=c.brute/c.dei; verdict.innerHTML='Divide et Impera a făcut <b>'+fmtNum(c.dei)+'</b> operații, forța brută <b>'+fmtNum(c.brute)+'</b> — de aproximativ <b>'+fmtNum(ratio)+'×</b> mai puține. Cu cât crește n, cu atât diferența explodează.'; }
+      if(DEI.reducedMotion()){ paint(c.brute,c.dei); finalVerdict(); return; }
+      var frames=90, step=mx/frames, cur=0;
+      (function tick(){ cur+=step; var b=Math.min(c.brute,cur), d=Math.min(c.dei,cur); paint(b,d); if(b>=c.brute&&d>=c.dei){ finalVerdict(); raf=null; return; } raf=requestAnimationFrame(tick); })();
+    }
+    sel.addEventListener('change',function(){ scenario=sel.value; stopRace(); refreshLabels(); });
+    slider.addEventListener('input',function(){ stopRace(); refreshLabels(); });
+    startBtn.addEventListener('click',race);
+
+    stage.appendChild(el('div',{class:'wrow'},[ el('label',{class:'control',style:'flex:0 0 auto'},[el('span',{text:'Scenariu'}),sel]), el('label',{class:'control'},[el('span',{},[document.createTextNode('Dimensiune '),nOut]),slider]), el('div',{class:'btn-row',style:'margin:0'},[startBtn]) ]));
+    var laneB=el('div',{class:'lane'},[ el('div',{class:'lane__head'},[bruteHead,bruteCnt]), el('div',{class:'lane__track'},[bruteFill]) ]);
+    var laneD=el('div',{class:'lane'},[ el('div',{class:'lane__head'},[deiHead,deiCnt]), el('div',{class:'lane__track'},[deiFill]) ]);
+    stage.appendChild(laneB); stage.appendChild(laneD); stage.appendChild(verdict);
+    refreshLabels();
+  });
+
+  /* ============ MODUL: FEATURE 6 — tu alegi pivotul (Quicksort) ============ */
+  DEI.register('quick', function(){
+    var lab=document.getElementById('lab-quick'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+    var BASE=[8,3,15,6,12,1,10,4,14,7];
+    var arr, sortedF, stack, current, comps, score, maxDepth, done;
+    var n=BASE.length, CW=46, HH=70, W=n*CW;
+    var svgC=svg('svg',{class:'svg-stage',viewBox:'0 0 '+W+' '+HH,role:'img','aria-label':'Vector pentru Quicksort: alege pivotul'});
+    var rects=[], texts=[], sealL=svg('g',{});
+    for(var i=0;i<n;i++){ (function(i){
+      var x=i*CW;
+      var r=svg('rect',{x:x+3,y:10,width:CW-6,height:38,rx:4,style:'cursor:pointer',tabindex:'0',role:'button'});
+      r.addEventListener('click',function(){ pick(i); });
+      r.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(i); } });
+      rects.push(r); svgC.appendChild(r);
+      var t=svg('text',{x:x+CW/2,y:34,'text-anchor':'middle',class:'cell-label'}); texts.push(t); svgC.appendChild(t);
+    })(i); }
+    svgC.appendChild(sealL);
+
+    var badge, rd, sizeEl, balEl, compEl, depthEl, scoreEl, statusEl;
+    function ideal(){ return Math.ceil(Math.log(n)/Math.LN2); }
+    function reset(){ arr=BASE.slice(); sortedF=[]; for(var k=0;k<n;k++) sortedF[k]=false; stack=[]; comps=0; score=0; maxDepth=0; done=false; current={lo:0,hi:n-1,depth:0}; render(); setStatus('Click pe un element din intervalul evidențiat ca să-l faci pivot. Caută pivoți echilibrați.'); setBadge('',''); }
+    function nextRange(){ if(stack.length){ current=stack.pop(); } else { current=null; done=true; } }
+    function render(flashPiv){
+      for(var i=0;i<n;i++){
+        var r=rects[i]; texts[i].textContent=arr[i];
+        var inCur = current && i>=current.lo && i<=current.hi;
+        if(sortedF[i]){ r.setAttribute('fill','rgba(76,107,91,.5)'); r.setAttribute('stroke','#4C6B5B'); r.setAttribute('stroke-width','1.4'); r.setAttribute('opacity','1'); texts[i].setAttribute('fill','#23362a'); }
+        else if(inCur){ r.setAttribute('fill','#E7D8B5'); r.setAttribute('stroke','#5A4A36'); r.setAttribute('stroke-width','1.6'); r.setAttribute('opacity','1'); texts[i].setAttribute('fill','#2A1E12'); }
+        else { r.setAttribute('fill','rgba(181,134,46,.18)'); r.setAttribute('stroke','rgba(90,74,54,.4)'); r.setAttribute('stroke-width','1.2'); r.setAttribute('opacity','.75'); texts[i].setAttribute('fill','#5A4A36'); }
+      }
+      if(flashPiv!=null){ rects[flashPiv].setAttribute('fill','#B5862E'); rects[flashPiv].setAttribute('stroke','#8a6418'); rects[flashPiv].setAttribute('stroke-width','2.4'); }
+      clear(sealL); for(var s=0;s<n;s++){ if(sortedF[s]) sealL.appendChild(svgSeal(s*CW+CW/2,29,9)); }
+      sizeEl.textContent=current?(current.hi-current.lo+1):'—';
+      compEl.textContent=comps; depthEl.textContent=maxDepth+' / '+ideal()+' (ideal)'; scoreEl.textContent=score;
+    }
+    function setStatus(t){ statusEl.textContent=t; }
+    function setBadge(txt,kind){ badge.textContent=txt; badge.className='badge '+(kind||'badge--mute'); badge.style.visibility=txt?'visible':'hidden'; }
+    function pick(i){
+      if(done||!current) return; if(i<current.lo||i>current.hi){ setStatus('Alege un element din intervalul evidențiat.'); return; }
+      var lo=current.lo, hi=current.hi, depth=current.depth, p=arr[i];
+      var seg=arr.slice(lo,hi+1), left=[], right=[];
+      seg.forEach(function(x){ if(x<p) left.push(x); else if(x>p) right.push(x); });
+      var order=left.concat([p],right); for(var t=0;t<order.length;t++) arr[lo+t]=order[t];
+      comps += (hi-lo); var pIdx=lo+left.length; sortedF[pIdx]=true;
+      maxDepth=Math.max(maxDepth, depth);
+      var L=left.length, R=right.length, mn=Math.min(L,R), mx=Math.max(L,R), ratio=mx===0?1:mn/mx;
+      score += Math.round(ratio*10);
+      if(ratio>=0.6) setBadge('echilibrat '+L+'–'+R, 'badge--verd');
+      else if(ratio>=0.3) setBadge('parțial '+L+'–'+R, 'badge--gold');
+      else setBadge('dezechilibrat '+L+'–'+R, 'badge--wax');
+      // sub-intervale
+      if(L>=2) stack.push({lo:lo,hi:pIdx-1,depth:depth+1}); else if(L===1) sortedF[lo]=true;
+      if(R>=2) stack.push({lo:pIdx+1,hi:hi,depth:depth+1}); else if(R===1) sortedF[hi]=true;
+      nextRange(); render(pIdx);
+      if(done){ setStatus('Sortat! Comparații totale: '+comps+' · adâncime '+maxDepth+' (ideal '+ideal()+') · scor '+score+'.'); DEI.conquer('quicksort'); }
+      else setStatus('Pivot '+p+': '+L+' la stânga, '+R+' la dreapta. Continuă cu intervalul evidențiat.');
+    }
+    var bReset=el('button',{class:'btn btn--ghost',type:'button'},'Reset');
+    var bMed=el('button',{class:'btn',type:'button'},'Sugestie: pivot median');
+    bReset.addEventListener('click',reset);
+    bMed.addEventListener('click',function(){ if(done||!current) return; var seg=[]; for(var i=current.lo;i<=current.hi;i++) seg.push({v:arr[i],i:i}); seg.sort(function(a,b){return a.v-b.v;}); pick(seg[Math.floor(seg.length/2)].i); });
+    badge=el('span',{class:'badge badge--mute',style:'visibility:hidden'},'');
+    rd=el('div',{class:'lab__readout'});
+    sizeEl=el('span',{class:'v'}); balEl=el('span',{}); compEl=el('span',{class:'v'}); depthEl=el('span',{class:'v'}); scoreEl=el('span',{class:'v'});
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Interval curent: '}),sizeEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Echilibru ultimul pivot: '}),badge]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Comparații: '}),compEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Adâncime: '}),depthEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Scor: '}),scoreEl]));
+    statusEl=el('p',{class:'statusline','aria-live':'polite'});
+    stage.appendChild(el('div',{class:'btn-row'},[bMed,bReset]));
+    stage.appendChild(svgC); stage.appendChild(rd); stage.appendChild(statusEl);
+    reset();
+  });
+
+  /* ============ MODUL: FEATURE 7 — playground Teorema Master ============ */
+  DEI.register('master', function(){
+    var lab=document.getElementById('lab-master'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+    var seen={};
+    var dLabels={'0':'1','0.5':'√n','1':'n','1.5':'n^1.5','2':'n²','2.5':'n^2.5','3':'n³'};
+    function nPow(c){ var x=Math.round(c*100)/100; if(Math.abs(x-0)<0.01) return '1'; if(Math.abs(x-1)<0.01) return 'n'; if(Math.abs(x-2)<0.01) return 'n²'; if(Math.abs(x-3)<0.01) return 'n³'; return 'n^'+x; }
+
+    var aS=el('input',{type:'range',min:'1',max:'8',value:'2','aria-label':'a (număr de subprobleme)'});
+    var bS=el('input',{type:'range',min:'2',max:'8',value:'2','aria-label':'b (factor de împărțire)'});
+    var dS=el('input',{type:'range',min:'0',max:'3',step:'0.5',value:'1','aria-label':'gradul lui f(n)'});
+    var aO=el('output',{}), bO=el('output',{}), dO=el('output',{});
+    var svgT=svg('svg',{class:'svg-stage',viewBox:'0 0 560 300',role:'img','aria-label':'Arborele de recurență pentru Teorema Master'});
+    var verdict=el('div',{class:'panel',style:'margin:.8em 0 0'});
+
+    function recompute(){
+      var a=parseInt(aS.value,10), b=parseInt(bS.value,10), d=parseFloat(dS.value);
+      var c=Math.log(a)/Math.log(b);
+      aO.textContent=a; bO.textContent=b; dO.textContent=dLabels[String(d)]||('n^'+d);
+      aS.style.setProperty('--p',((a-1)/7*100)+'%'); bS.style.setProperty('--p',((b-2)/6*100)+'%'); dS.style.setProperty('--p',(d/3*100)+'%');
+      var eps=0.08, kase, tn, why;
+      if(d < c-eps){ kase=1; tn='Θ('+nPow(c)+')'; why='f(n) crește mai lent decât n^(log_b a): domină frunzele.'; }
+      else if(Math.abs(d-c)<=eps){ kase=2; tn='Θ('+nPow(c)+' · log n)'; why='f(n) ≈ n^(log_b a): fiecare nivel costă la fel.'; }
+      else { kase=3; tn='Θ('+(dLabels[String(d)]||('n^'+d))+')'; why='f(n) crește mai repede: domină rădăcina.'; }
+      seen[kase]=true;
+      // verdict panel
+      clear(verdict);
+      verdict.appendChild(el('div',{class:'panel__title'},[ (function(){var s=document.createElementNS('http://www.w3.org/2000/svg','svg'); return svg('svg',{viewBox:'0 0 24 24',width:'20',height:'20'},[svg('path',{d:'M12 3l9 16H3z',fill:'none',stroke:'#8E2420','stroke-width':'1.6','stroke-linejoin':'round'})]);})(), document.createTextNode('Verdict: Cazul '+kase) ]));
+      verdict.appendChild(el('p',{style:'margin:.2em 0'},[ document.createTextNode('T(n) = '+a+'·T(n/'+b+') + '+ (dLabels[String(d)]||('n^'+d)) +'  ⟹  '), el('strong',{style:'color:var(--wax);font-size:1.1em',text:'T(n) = '+tn}) ]));
+      verdict.appendChild(el('p',{class:'muted',style:'margin:.2em 0',text:'log_b a = log_'+b+' '+a+' ≈ '+(Math.round(c*100)/100)+'. '+why}));
+      var ex={ '2|2|1':'Identic cu Merge Sort.','2|2|0':'Identic cu Min/Max simultan (f=O(1)).','1|2|0':'Identic cu Căutarea binară.' };
+      var key=a+'|'+b+'|'+d; if(ex[key]) verdict.appendChild(el('p',{style:'margin:.2em 0;font-style:italic',text:'↪ '+ex[key]}));
+      if(seen[1]&&seen[2]&&seen[3]) DEI.conquer('master');
+      drawTree(a,b,d,c,kase);
+    }
+    function drawTree(a,b,d,c,kase){
+      clear(svgT);
+      var levels=[{cnt:1,y:40},{cnt:a,y:140},{cnt:a*a,y:240}];
+      var dom = kase===1?2:(kase===3?0:-1); // -1 = toate egale
+      levels.forEach(function(lv,li){
+        var show=Math.min(lv.cnt,Math.pow(Math.min(a,4),li)); show=Math.min(show, li===0?1:(li===1?Math.min(a,5):Math.min(a*a,9)));
+        var total=lv.cnt, gap=520/(show+1), r=Math.max(7,18-li*4);
+        for(var k=0;k<show;k++){
+          var x=20+gap*(k+1);
+          var hot = (dom===-1) || (dom===li);
+          svgT.appendChild(svg('circle',{cx:x,cy:lv.y,r:r,fill:hot?'rgba(142,36,32,.85)':'#E7D8B5',stroke:hot?'#6E1A17':'#5A4A36','stroke-width':'1.5'}));
+          if(li>0){ svgT.appendChild(svg('line',{x1:280,y1:levels[li-1].y+ (li===1?14:10),x2:x,y2:lv.y-r,stroke:'#5A4A36','stroke-width':'1',opacity:'.4'})); }
+        }
+        if(lv.cnt>show) svgT.appendChild(svg('text',{x:540,y:lv.y+4,'text-anchor':'end','font-family':'IBM Plex Mono,monospace','font-size':'11',fill:'#5A4A36',text:'×'+ (lv.cnt) +' noduri'}));
+        var costLbl=['Nivel 0: '+ (dLabels[String(d)]||('n^'+d)),'Nivel 1: '+a+'·(n/'+b+')^'+d,'Nivel 2: '+(a*a)+'·(n/'+(b*b)+')^'+d][li];
+        svgT.appendChild(svg('text',{x:20,y:lv.y-22,'font-family':'IBM Plex Mono,monospace','font-size':'11',fill:(dom===-1||dom===li)?'#8E2420':'#5A4A36',text:costLbl}));
+      });
+      svgT.appendChild(svg('text',{x:280,y:288,'text-anchor':'middle','font-family':'EB Garamond,serif','font-size':'13',fill:'#5A4A36',text:'… '+ (Math.max(1,Math.ceil(c))>0?'până la frunze (n^'+(Math.round(c*100)/100)+' frunze)':'') }));
+    }
+    [aS,bS,dS].forEach(function(s){ s.addEventListener('input',recompute); });
+    var ctrls=el('div',{class:'wrow'},[
+      el('label',{class:'control'},[el('span',{},[document.createTextNode('a (subprobleme) = '),aO]),aS]),
+      el('label',{class:'control'},[el('span',{},[document.createTextNode('b (împărțire n/b) = '),bO]),bS]),
+      el('label',{class:'control'},[el('span',{},[document.createTextNode('f(n) = '),dO]),dS])
+    ]);
+    stage.appendChild(ctrls); stage.appendChild(svgT); stage.appendChild(verdict);
+    stage.appendChild(el('p',{class:'muted',style:'font-size:.85rem;margin-top:.6em',text:'Provocare: obține fiecare dintre cele trei cazuri (mișcă sliderele) pentru a cuceri provincia.'}));
+    recompute();
+  });
+
+  /* ============ MODUL: FEATURE 8 — exponențiere prin ridicare la pătrat ============ */
+  DEI.register('fastpow', function(){
+    var lab=document.getElementById('lab-pow'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+
+    function gen(x,n){
+      var bits=[], nn=n; if(nn<=0){ bits=[0]; } else { while(nn>0){ bits.push(nn&1); nn=Math.floor(nn/2); } }
+      var steps=[], prod=BigInt(1), pw=BigInt(x), sq=0, mu=0;
+      for(var k=0;k<bits.length;k++){ if(k>0){ pw=pw*pw; sq++; } var used=bits[k]===1; if(used){ prod=prod*pw; mu++; } steps.push({k:k,bit:bits[k],power:pw.toString(),prod:prod.toString(),used:used}); }
+      return {bits:bits, steps:steps, sq:sq, mu:mu, result:prod.toString()};
+    }
+
+    var x=3, n=13, data, idx=-1, playing=false, timer=null;
+    var bitsEl=el('div',{class:'bits','aria-label':'Reprezentarea binară a lui n'});
+    var stepsEl=el('div',{class:'powsteps'});
+    var prodEl=el('div',{style:'font-family:var(--f-mono);font-size:1.05rem;color:var(--wax);font-weight:600;word-break:break-all;margin-top:.5em'});
+    var statusEl=el('p',{class:'statusline','aria-live':'polite'});
+    var rd=el('div',{class:'lab__readout'}); var mulEl=el('span',{class:'v'}), naiveEl=el('span',{class:'v'});
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Înmulțiri D&I: '}),mulEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Naiv (n−1): '}),naiveEl]));
+    var bitBoxes=[], stepRows=[];
+
+    function buildStatic(){
+      data=gen(x,n); idx=-1;
+      clear(bitsEl); bitBoxes=[];
+      for(var k=data.bits.length-1;k>=0;k--){ (function(k){
+        var box=el('div',{class:'bit'+(data.bits[k]?' one':'')},[ el('small',{text:'2^'+k}), document.createTextNode(String(data.bits[k])) ]);
+        bitBoxes[k]=box; bitsEl.appendChild(box);
+      })(k); }
+      clear(stepsEl); stepRows=[];
+      data.steps.forEach(function(st,i){
+        var row=el('div',{class:'row'+(st.used?' used':'')},[
+          el('span',{class:'tag',text:'k='+st.k}),
+          el('span',{text:'x^(2^'+st.k+') = '+x+'^'+Math.pow(2,st.k)+' = '+st.power}),
+          el('span',{class:'tag',text:'bit='+st.bit+(st.used?' → înmulțesc':' → sar')})
+        ]);
+        stepRows[i]=row; stepsEl.appendChild(row);
+      });
+      mulEl.textContent=(data.sq+data.mu)+' ('+data.sq+' ridicări la pătrat + '+data.mu+' înmulțiri)';
+      naiveEl.textContent=Math.max(0,n-1);
+      prodEl.textContent=x+'^'+n+' = 1 (produs inițial)';
+      statusEl.textContent='x = '+x+', n = '+n+' = ('+data.bits.slice().reverse().join('')+')₂. Apasă „Pas” sau „Auto”.';
+      paint();
+    }
+    function paint(){
+      bitBoxes.forEach(function(b,k){ if(b) b.classList.toggle('active', k===(idx>=0?data.steps[idx].k:-1)); });
+      stepRows.forEach(function(r,i){ r.style.outline=(i===idx)?'2px solid var(--wax)':''; r.style.outlineOffset='1px'; });
+      if(idx>=0){ var st=data.steps[idx]; prodEl.textContent=x+'^'+n+' : produs curent = '+st.prod; statusEl.textContent='Bitul 2^'+st.k+' = '+st.bit+(st.used?(' → înmulțesc cu x^'+Math.pow(2,st.k)+' = '+st.power):' → nu modific produsul')+'.'; }
+    }
+    function go(i){ idx=clamp(i,-1,data.steps.length-1); paint(); if(idx===data.steps.length-1){ prodEl.textContent=x+'^'+n+' = '+data.result; statusEl.textContent='Gata: '+x+'^'+n+' = '+data.result+' în doar '+(data.sq+data.mu)+' înmulțiri.'; DEI.conquer('fast-pow'); stop(); } }
+    function tick(){ if(!playing) return; if(idx>=data.steps.length-1){ stop(); return; } go(idx+1); timer=setTimeout(tick,640); }
+    function start(){ if(idx>=data.steps.length-1) go(-1); if(DEI.reducedMotion()){ go(data.steps.length-1); return; } playing=true; bPlay.textContent='Pauză'; tick(); }
+    function stop(){ playing=false; if(timer) clearTimeout(timer); bPlay.textContent='Redă'; }
+
+    var xS=el('input',{type:'range',min:'2',max:'12',value:String(x),'aria-label':'baza x'}), xO=el('output',{text:String(x)});
+    var nS=el('input',{type:'range',min:'1',max:'100',value:String(n),'aria-label':'exponentul n'}), nO=el('output',{text:String(n)});
+    xS.style.setProperty('--p',((x-2)/10*100)+'%'); nS.style.setProperty('--p',((n-1)/99*100)+'%');
+    xS.addEventListener('input',function(){ x=parseInt(xS.value,10); xO.textContent=x; xS.style.setProperty('--p',((x-2)/10*100)+'%'); stop(); buildStatic(); });
+    nS.addEventListener('input',function(){ n=parseInt(nS.value,10); nO.textContent=n; nS.style.setProperty('--p',((n-1)/99*100)+'%'); stop(); buildStatic(); });
+    var bPlay=el('button',{class:'btn',type:'button'},'Redă'), bStep=el('button',{class:'btn btn--ghost',type:'button'},'Pas'), bReset=el('button',{class:'btn btn--ghost',type:'button'},'Reset');
+    bPlay.addEventListener('click',function(){ if(playing) stop(); else start(); });
+    bStep.addEventListener('click',function(){ stop(); go(idx+1); });
+    bReset.addEventListener('click',function(){ stop(); buildStatic(); });
+
+    stage.appendChild(el('div',{class:'wrow'},[ el('label',{class:'control'},[el('span',{},[document.createTextNode('x = '),xO]),xS]), el('label',{class:'control'},[el('span',{},[document.createTextNode('n = '),nO]),nS]), el('div',{class:'btn-row',style:'margin:0'},[bPlay,bStep,bReset]) ]));
+    stage.appendChild(el('h4',{style:'margin:.6em 0 .3em',text:'n în binar (bit cu bit)'}));
+    stage.appendChild(bitsEl);
+    stage.appendChild(el('h4',{style:'margin:.9em 0 .3em',text:'Pași: x¹ → x² → x⁴ → …'}));
+    stage.appendChild(stepsEl); stage.appendChild(prodEl); stage.appendChild(rd); stage.appendChild(statusEl);
+    buildStatic();
+  });
+
+  /* ============ MODUL: FEATURE 9 — Turnul din Hanoi interactiv ============ */
+  DEI.register('hanoi', function(){
+    var lab=document.getElementById('lab-hanoi'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+    var COL=['#3C5066','#4C6B5B','#8E2420','#B5862E','#5A4A36','#6E1A17'];
+    var n=3, pegs, moves, sel=null, solving=false, timer=null, autoList=null, autoI=0;
+    var W=480, H=210, pegX=[90,240,390], baseY=180, pegTop=40, dh=20;
+    var svgH=svg('svg',{class:'svg-stage',viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Turnul din Hanoi'});
+    var discLayer=svg('g',{}), pegHit=[];
+    function reset(keepN){ pegs=[[],[],[]]; for(var d=n;d>=1;d--) pegs[0].push(d); moves=0; sel=null; solving=false; if(timer){clearTimeout(timer);timer=null;} render(); setStatus('Mută toate discurile pe a treia tijă. Minim: '+(Math.pow(2,n)-1)+' mutări. Click pe o tijă pentru a ridica discul de sus.'); }
+    function discW(size){ return 26+ (size-1)*( (130-26)/Math.max(1,n-1) ); }
+    function build(){
+      clear(svgH); pegHit=[];
+      // bază + tije
+      svgH.appendChild(svg('rect',{x:30,y:baseY,width:W-60,height:10,rx:3,fill:'#5A4A36'}));
+      for(var p=0;p<3;p++){ (function(p){
+        svgH.appendChild(svg('rect',{x:pegX[p]-4,y:pegTop,width:8,height:baseY-pegTop,rx:3,fill:'#7a6648'}));
+        var hit=svg('rect',{x:pegX[p]-70,y:pegTop-10,width:140,height:baseY-pegTop+25,fill:'transparent',style:'cursor:pointer',tabindex:'0',role:'button','aria-label':'Tija '+(p+1)});
+        hit.addEventListener('click',function(){ clickPeg(p); });
+        hit.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); clickPeg(p); } });
+        pegHit.push(hit); svgH.appendChild(hit);
+      })(p); }
+      svgH.appendChild(discLayer);
+      for(var k=0;k<3;k++) svgH.appendChild(svg('text',{x:pegX[k],y:H-4,'text-anchor':'middle','font-family':'Cinzel,serif','font-size':'13',fill:'#5A4A36',text:String.fromCharCode(65+k)}));
+    }
+    function render(){
+      clear(discLayer);
+      for(var p=0;p<3;p++){ for(var lvl=0;lvl<pegs[p].length;lvl++){ var size=pegs[p][lvl]; var w=discW(size); var lifted=(sel===p && lvl===pegs[p].length-1); var y=lifted?pegTop-2:(baseY-dh-lvl*dh); var x=pegX[p]-w/2;
+        discLayer.appendChild(svg('rect',{x:x,y:y,width:w,height:dh-3,rx:6,fill:COL[(size-1)%COL.length],stroke:lifted?'#F3D9A0':'rgba(42,30,18,.4)','stroke-width':lifted?2.4:1}));
+        discLayer.appendChild(svg('text',{x:pegX[p],y:y+dh-7,'text-anchor':'middle','font-family':'IBM Plex Mono,monospace','font-size':'11',fill:'#F7EFD9',text:String(size)}));
+      } }
+      mvEl.textContent=moves; minEl.textContent=(Math.pow(2,n)-1);
+    }
+    function clickPeg(p){
+      if(solving) return;
+      if(sel===null){ if(!pegs[p].length){ setStatus('Tija '+(p+1)+' e goală — alege o tijă cu discuri.'); return; } sel=p; render(); setStatus('Disc ridicat de pe tija '+String.fromCharCode(65+p)+'. Click pe tija destinație.'); return; }
+      if(p===sel){ sel=null; render(); setStatus('Mutare anulată.'); return; }
+      var src=pegs[sel], dst=pegs[p];
+      if(dst.length && dst[dst.length-1] < src[src.length-1]){ setStatus('Mutare ilegală: nu poți pune un disc mai mare peste unul mai mic.'); sel=null; render(); return; }
+      dst.push(src.pop()); moves++; sel=null; render(); DEI.audio.blip(330+ (dst[dst.length-1]*40),.1,'sine',.1);
+      if(pegs[2].length===n){ setStatus('Cucerit! '+moves+' mutări'+(moves===Math.pow(2,n)-1?' — exact minimul 2^'+n+'−1.':'.')); DEI.conquer('hanoi'); }
+      else setStatus(moves+' mutări. Continuă.');
+    }
+    function solve(){
+      if(solving){ solving=false; if(timer){clearTimeout(timer);timer=null;} bSolve.textContent='Rezolvă (recursiv)'; return; }
+      reset(); autoList=[]; (function h(k,a,b,c){ if(k===0) return; h(k-1,a,c,b); autoList.push([a,c]); h(k-1,b,a,c); })(n,0,1,2); autoI=0; solving=true; bSolve.textContent='Oprește';
+      if(DEI.reducedMotion()){ while(autoI<autoList.length){ var m=autoList[autoI++]; pegs[m[1]].push(pegs[m[0]].pop()); moves++; } render(); solving=false; bSolve.textContent='Rezolvă (recursiv)'; setStatus('Rezolvat în '+moves+' mutări (2^'+n+'−1).'); DEI.conquer('hanoi'); return; }
+      (function tick(){ if(!solving||autoI>=autoList.length){ if(autoI>=autoList.length){ solving=false; bSolve.textContent='Rezolvă (recursiv)'; setStatus('Rezolvat în '+moves+' mutări (2^'+n+'−1).'); DEI.conquer('hanoi'); } return; } var m=autoList[autoI++]; pegs[m[1]].push(pegs[m[0]].pop()); moves++; render(); DEI.audio.blip(330+ (pegs[m[1]][pegs[m[1]].length-1]*40),.1,'sine',.1); timer=setTimeout(tick,Math.max(180,560-n*40)); })();
+    }
+    var nS=el('input',{type:'range',min:'1',max:'6',value:String(n),'aria-label':'număr de discuri'}), nO=el('output',{text:String(n)});
+    nS.style.setProperty('--p',((n-1)/5*100)+'%');
+    nS.addEventListener('input',function(){ n=parseInt(nS.value,10); nO.textContent=n; nS.style.setProperty('--p',((n-1)/5*100)+'%'); if(timer){clearTimeout(timer);timer=null;} solving=false; bSolve.textContent='Rezolvă (recursiv)'; reset(); });
+    var bSolve=el('button',{class:'btn',type:'button'},'Rezolvă (recursiv)'), bReset=el('button',{class:'btn btn--ghost',type:'button'},'Reset');
+    bSolve.addEventListener('click',solve); bReset.addEventListener('click',function(){ if(timer){clearTimeout(timer);timer=null;} solving=false; bSolve.textContent='Rezolvă (recursiv)'; reset(); });
+    var rd=el('div',{class:'lab__readout'}); var mvEl=el('span',{class:'v',text:'0'}), minEl=el('span',{class:'v'});
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Mutări: '}),mvEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Minim (2ⁿ−1): '}),minEl]));
+    var statusEl=el('p',{class:'statusline','aria-live':'polite'}); function setStatus(t){ statusEl.textContent=t; }
+    stage.appendChild(el('div',{class:'wrow'},[ el('label',{class:'control'},[el('span',{},[document.createTextNode('Discuri = '),nO]),nS]), el('div',{class:'btn-row',style:'margin:0'},[bSolve,bReset]) ]));
+    stage.appendChild(svgH); stage.appendChild(rd); stage.appendChild(statusEl);
+    build(); reset();
+  });
+
+  var OK_MK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 12.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var NO_MK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 8l8 8M16 8l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var DOT_MK='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="#5A4A36" stroke-width="1.5"/></svg>';
+
+  /* ============ MODUL: FEATURE 10a — quiz pe niveluri ============ */
+  DEI.register('quiz', function(){
+    var lab=document.getElementById('lab-quiz'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+    var Q=[
+      {lv:'Începător', q:'Care sunt, în ordine, cele trei faze ale metodei Divide et Impera?', opts:['Divide · Stăpânește (rezolvă recursiv) · Combină','Sortează · Caută · Afișează','Citește · Procesează · Scrie','Inițializează · Iterează · Termină'], c:0, e:'Împarți problema, rezolvi recursiv subproblemele, apoi combini soluțiile.'},
+      {lv:'Începător', q:'Pe ce fel de date funcționează căutarea binară?', opts:['Pe orice vector','Pe un vector sortat','Doar pe numere pozitive','Pe o listă înlănțuită'], c:1, e:'Are nevoie de o proprietate monotonă — de regulă, un vector sortat.'},
+      {lv:'Începător', q:'Complexitatea Merge Sort în cazul cel mai rău este:', opts:['O(n²)','O(n)','O(n log n)','O(log n)'], c:2, e:'Merge Sort este O(n log n) în toate cazurile — previzibil și stabil.'},
+      {lv:'Mediu', q:'Care recurență descrie Merge Sort?', opts:['T(n)=T(n−1)+O(1)','T(n)=2T(n/2)+O(n)','T(n)=T(n/2)+O(1)','T(n)=2T(n−1)+1'], c:1, e:'Două subprobleme de dimensiune n/2, plus interclasarea liniară O(n).'},
+      {lv:'Mediu', q:'Când atinge Quicksort cazul cel mai rău, O(n²)?', opts:['Când vectorul are valori egale','Când pivotul împarte mereu foarte dezechilibrat (ex. date sortate, pivot prost)','Niciodată','Când n este impar'], c:1, e:'Partiții de tip 1 și n−1 fac adâncimea n → O(n²). De aici pivotul aleator.'},
+      {lv:'Mediu', q:'Ridicarea la putere prin ridicare la pătrat are complexitatea:', opts:['O(n)','O(n log n)','O(log n)','O(1)'], c:2, e:'Înjumătățim exponentul la fiecare pas ⇒ O(log n) înmulțiri.'},
+      {lv:'Avansat', q:'Câte mutări minime cere Turnul din Hanoi cu n discuri?', opts:['n²','2ⁿ − 1','n · log n','2n − 1'], c:1, e:'Din recurența T(n)=2T(n−1)+1 rezultă T(n)=2ⁿ−1.'},
+      {lv:'Avansat', q:'Pentru T(n)=2T(n/2)+O(n), Teorema Master dă:', opts:['Cazul 1 → Θ(n)','Cazul 3 → Θ(n²)','Cazul 2 → Θ(n log n)','Nu se aplică'], c:2, e:'log_b a = log₂2 = 1, iar f(n)=Θ(n)=Θ(n¹) ⇒ Cazul 2.'},
+      {lv:'Avansat', q:'De ce NU este Divide et Impera (pur) potrivit când subproblemele se suprapun?', opts:['Pentru că recalculează inutil aceleași subprobleme — e mai bună programarea dinamică','Pentru că folosește prea puțină memorie','Pentru că nu are caz de bază','Pentru că nu poate fi recursiv'], c:0, e:'Subproblemele care se repetă cer memoizare/PD; D&I pur le-ar recalcula.'}
+    ];
+    var i=0, score=0, answered=false;
+    var head=el('p',{class:'statusline'}), qEl=el('p',{class:'quiz__q'}), optsEl=el('ul',{class:'quiz__opts'}), fbEl=el('p',{class:'feedback','aria-live':'polite'});
+    var nextBtn=el('button',{class:'btn',type:'button'},'Următoarea'); nextBtn.style.display='none';
+    var body=el('div',{});
+    function render(){
+      answered=false; clear(optsEl); fbEl.textContent=''; fbEl.className='feedback'; nextBtn.style.display='none';
+      var item=Q[i];
+      head.innerHTML='Întrebarea <b>'+(i+1)+'</b> din '+Q.length+' · Nivel: <b>'+item.lv+'</b> · Scor: <b>'+score+'</b>';
+      qEl.textContent=item.q;
+      item.opts.forEach(function(opt,idx){
+        var b=el('button',{class:'opt',type:'button'},[ el('span',{class:'mk',html:DOT_MK}), el('span',{text:opt}) ]);
+        b.addEventListener('click',function(){ choose(idx,b); });
+        optsEl.appendChild(b);
+      });
+    }
+    function choose(idx,btn){
+      if(answered) return; answered=true; var item=Q[i];
+      var optButtons=$all('.opt',optsEl);
+      optButtons.forEach(function(b,k){ b.disabled=true; b.classList.add('answered');
+        if(k===item.c){ b.classList.add('opt--correct'); b.querySelector('.mk').innerHTML=OK_MK; }
+        else if(k===idx){ b.classList.add('opt--wrong'); b.querySelector('.mk').innerHTML=NO_MK; }
+      });
+      if(idx===item.c){ score++; fbEl.textContent='Corect! '+item.e; fbEl.className='feedback feedback--ok'; DEI.audio.blip(660,.12,'triangle',.1); }
+      else { fbEl.textContent='Răspuns greșit. '+item.e; fbEl.className='feedback feedback--no'; DEI.audio.blip(180,.18,'sawtooth',.08); }
+      head.innerHTML='Întrebarea <b>'+(i+1)+'</b> din '+Q.length+' · Nivel: <b>'+item.lv+'</b> · Scor: <b>'+score+'</b>';
+      nextBtn.style.display='inline-flex'; nextBtn.textContent=(i<Q.length-1)?'Următoarea':'Vezi rezultatul'; nextBtn.focus();
+    }
+    nextBtn.addEventListener('click',function(){
+      if(i<Q.length-1){ i++; render(); }
+      else finish();
+    });
+    function finish(){
+      clear(body);
+      var pct=Math.round(100*score/Q.length);
+      var seal=el('div',{class:'seal seal--lg seal--stamp',html:STAR_SVG,style:'margin:0 auto .8em'});
+      body.appendChild(el('div',{class:'center'},[ seal, el('h3',{style:'margin:.2em 0',text:'Scor final: '+score+' / '+Q.length+' ('+pct+'%)'}), el('p',{class:'muted',text: pct>=80?'Strateg desăvârșit!':(pct>=50?'Bună campanie — mai exersează.':'Reia lecțiile și încearcă din nou.') }) ]));
+      var again=el('button',{class:'btn btn--ghost',type:'button'},'Reia quiz-ul'); again.addEventListener('click',function(){ i=0; score=0; clear(body); body.appendChild(main); render(); });
+      body.appendChild(el('div',{class:'btn-row',style:'justify-content:center'},[again]));
+      DEI.conquer('quiz');
+    }
+    var main=el('div',{},[head,qEl,optsEl,fbEl,nextBtn]);
+    body.appendChild(main); stage.appendChild(body); render();
+  });
+
+  /* ============ MODUL: FEATURE 10b — Detectivul de algoritmi ============ */
+  DEI.register('detective', function(){
+    var lab=document.getElementById('lab-detective'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+    var NAMES=['Căutare binară','Merge Sort','Quicksort','Exponențiere rapidă','Turnul din Hanoi'];
+
+    function draw_binary(s,f){ clear(s); var lo=0,hi=15; for(var t=0;t<f;t++){ var m=Math.floor((lo+hi)/2); if(t%2===0) lo=m+1; else hi=m-1; if(lo>hi){lo=0;hi=15;} }
+      for(var i=0;i<16;i++){ var inR=i>=lo&&i<=hi; s.appendChild(svg('rect',{x:8+i*17,y:30,width:15,height:26,rx:3,fill:inR?'#E7D8B5':'#d3c5a4',opacity:inR?1:.4,stroke:'#5A4A36','stroke-width':1})); }
+      var mid=Math.floor((lo+hi)/2); s.appendChild(svg('rect',{x:8+mid*17,y:30,width:15,height:26,rx:3,fill:'rgba(178,58,51,.4)',stroke:'#8E2420','stroke-width':2}));
+      s.appendChild(svg('text',{x:150,y:18,'text-anchor':'middle','font-family':'EB Garamond,serif','font-size':12,fill:'#5A4A36',text:'Intervalul se înjumătățește…'})); }
+    function draw_merge(s,f){ clear(s); var groups=[1,2,4,1][f%4]; var sorted=(f%4===3); var vals=[6,2,8,4,7,1,5,3];
+      if(sorted) vals=[1,2,3,4,5,6,7,8];
+      for(var i=0;i<8;i++){ var h=8+vals[i]*5; s.appendChild(svg('rect',{x:14+i*34,y:64-h,width:26,height:h,rx:2,fill:sorted?'#4C6B5B':'#3C5066'})); }
+      for(var g=1;g<groups;g++){ var x=14+(8/groups*g)*34-4; s.appendChild(svg('line',{x1:x,y1:2,x2:x,y2:66,stroke:'#B5862E','stroke-width':2,'stroke-dasharray':'3 3'})); }
+      s.appendChild(svg('text',{x:150,y:12,'text-anchor':'middle','font-family':'EB Garamond,serif','font-size':12,fill:'#5A4A36',text: sorted?'…apoi interclasare (sortat)':'Se împarte în grupuri…'})); }
+    function draw_pow(s,f){ clear(s); var k=f%4; var labels=['x¹','x²','x⁴','x⁸']; var sizes=[16,24,34,46];
+      for(var i=0;i<=k;i++){ var sz=sizes[i]; s.appendChild(svg('rect',{x:14+i*70,y:60-sz,width:sz,height:sz,rx:4,fill:i===k?'rgba(181,134,46,.5)':'#E7D8B5',stroke:'#8a6418','stroke-width':1.4})); s.appendChild(svg('text',{x:14+i*70+sz/2,y:60-sz/2+4,'text-anchor':'middle','font-family':'IBM Plex Mono,monospace','font-size':12,fill:'#2A1E12',text:labels[i]})); if(i>0) s.appendChild(svg('text',{x:14+i*70-12,y:40,'text-anchor':'middle','font-size':14,fill:'#8E2420',text:'×'})); }
+      s.appendChild(svg('text',{x:150,y:12,'text-anchor':'middle','font-family':'EB Garamond,serif','font-size':12,fill:'#5A4A36',text:'Se ridică mereu la pătrat…'})); }
+    function draw_hanoi(s,f){ clear(s); var states=[[[3,2,1],[],[]],[[3,2],[],[1]],[[3],[2],[1]],[[3],[2,1],[]],[[],[2,1],[3]],[[1],[2],[3]],[[],[],[3,2,1]]]; var st=states[f%states.length]; var px=[50,150,250];
+      s.appendChild(svg('rect',{x:20,y:60,width:260,height:6,fill:'#5A4A36'}));
+      for(var p=0;p<3;p++){ s.appendChild(svg('rect',{x:px[p]-2,y:18,width:4,height:42,fill:'#7a6648'})); for(var lvl=0;lvl<st[p].length;lvl++){ var size=st[p][lvl]; var w=14+size*12; s.appendChild(svg('rect',{x:px[p]-w/2,y:54-lvl*13,width:w,height:11,rx:3,fill:['#3C5066','#4C6B5B','#8E2420'][size-1]})); } }
+      s.appendChild(svg('text',{x:150,y:12,'text-anchor':'middle','font-family':'EB Garamond,serif','font-size':12,fill:'#5A4A36',text:'Discuri între trei tije…'})); }
+
+    var MYS=[
+      {a:'Căutare binară', frames:8, draw:draw_binary},
+      {a:'Merge Sort', frames:4, draw:draw_merge},
+      {a:'Exponențiere rapidă', frames:4, draw:draw_pow},
+      {a:'Turnul din Hanoi', frames:7, draw:draw_hanoi}
+    ];
+    var mi=0, correct=0, answered=false, frame=0, anim=null;
+    var svgM=svg('svg',{class:'svg-stage',viewBox:'0 0 300 70',role:'img','aria-label':'Animație mister — ghicește algoritmul'});
+    var head=el('p',{class:'statusline'}), optsEl=el('div',{class:'quiz__opts'}), fbEl=el('p',{class:'feedback','aria-live':'polite'});
+    var nextBtn=el('button',{class:'btn',type:'button'},'Următorul mister'); nextBtn.style.display='none';
+
+    function stopAnim(){ if(anim){ clearInterval(anim); anim=null; } }
+    function startAnim(){ stopAnim(); var m=MYS[mi]; frame=0; m.draw(svgM,0); if(DEI.reducedMotion()){ m.draw(svgM, m.frames-1); return; } anim=setInterval(function(){ frame=(frame+1)%m.frames; m.draw(svgM,frame); }, 620); }
+    function opts4(correctName){ var pool=NAMES.filter(function(x){return x!==correctName;}); for(var k=pool.length-1;k>0;k--){ var r=(k*7+mi*3)%(k+1); var t=pool[k];pool[k]=pool[r];pool[r]=t; } var arr=[correctName, pool[0], pool[1], pool[2]]; for(var k2=arr.length-1;k2>0;k2--){ var r2=(k2*5+mi)%(k2+1); var t2=arr[k2];arr[k2]=arr[r2];arr[r2]=t2; } return arr; }
+    function render(){
+      answered=false; clear(optsEl); fbEl.textContent=''; fbEl.className='feedback'; nextBtn.style.display='none';
+      head.innerHTML='Misterul <b>'+(mi+1)+'</b> din '+MYS.length+' · Ghiciri corecte: <b>'+correct+'</b>';
+      startAnim();
+      var m=MYS[mi];
+      opts4(m.a).forEach(function(name){ var b=el('button',{class:'opt',type:'button'},[ el('span',{class:'mk',html:DOT_MK}), el('span',{text:name}) ]); b.addEventListener('click',function(){ choose(name,m.a); }); optsEl.appendChild(b); });
+    }
+    function choose(name,answer){
+      if(answered) return; answered=true;
+      $all('.opt',optsEl).forEach(function(b){ b.disabled=true; var label=b.querySelector('span:last-child').textContent;
+        if(label===answer){ b.classList.add('opt--correct'); b.querySelector('.mk').innerHTML=OK_MK; }
+        else if(label===name){ b.classList.add('opt--wrong'); b.querySelector('.mk').innerHTML=NO_MK; }
+      });
+      if(name===answer){ correct++; fbEl.textContent='Corect — este '+answer+'!'; fbEl.className='feedback feedback--ok'; DEI.audio.blip(660,.12,'triangle',.1); }
+      else { fbEl.textContent='Nu — era '+answer+'.'; fbEl.className='feedback feedback--no'; DEI.audio.blip(180,.18,'sawtooth',.08); }
+      head.innerHTML='Misterul <b>'+(mi+1)+'</b> din '+MYS.length+' · Ghiciri corecte: <b>'+correct+'</b>';
+      nextBtn.style.display='inline-flex'; nextBtn.textContent=(mi<MYS.length-1)?'Următorul mister':'Încheie ancheta'; nextBtn.focus();
+    }
+    nextBtn.addEventListener('click',function(){ if(mi<MYS.length-1){ mi++; render(); } else finish(); });
+    function finish(){ stopAnim(); fbEl.textContent='Anchetă încheiată: '+correct+' din '+MYS.length+' identificate corect.'; fbEl.className='feedback '+(correct>=MYS.length/2?'feedback--ok':'feedback--no'); nextBtn.style.display='none'; head.innerHTML='Detectiv: <b>'+correct+'/'+MYS.length+'</b>'; DEI.conquer('detective');
+      var again=el('button',{class:'btn btn--ghost',type:'button'},'Reia ancheta'); again.addEventListener('click',function(){ mi=0; correct=0; render(); }); optsEl.appendChild(again); }
+
+    stage.appendChild(head);
+    stage.appendChild(el('div',{style:'background:#efe2c2;border:1px solid var(--line-strong);border-radius:6px;padding:.4em;margin:.4em 0'},[svgM]));
+    stage.appendChild(el('p',{class:'muted',style:'font-size:.88rem',text:'Privește animația-mister și alege ce algoritm Divide et Impera este:'}));
+    stage.appendChild(optsEl); stage.appendChild(fbEl); stage.appendChild(nextBtn);
+    render();
+  });
+
+  /* ============ MODUL: Min/Max simultan — turneul perechilor ============ */
+  DEI.register('minmax', function(){
+    var lab=document.getElementById('lab-minmax'); if(!lab) return;
+    var stage=lab.querySelector('.lab__stage'); clear(stage);
+    var BASE=[7,2,9,4,1,8,5,3], n=BASE.length, CW=52, HH=74, W=n*CW, arr=BASE.slice();
+    function gen(){
+      arr=BASE.slice(); var fr=[], comps=0, lo, hi, start;
+      comps++; if(arr[0]<arr[1]){ lo=0; hi=1; } else { lo=1; hi=0; } start=2;
+      fr.push({cmp:[0,1],minI:lo,maxI:hi,comps:comps});
+      for(var i=start;i+1<n;i+=2){ comps++; var sm,lg; if(arr[i]<arr[i+1]){ sm=i; lg=i+1; } else { sm=i+1; lg=i; }
+        comps++; if(arr[sm]<arr[lo]) lo=sm; comps++; if(arr[lg]>arr[hi]) hi=lg;
+        fr.push({cmp:[i,i+1],minI:lo,maxI:hi,comps:comps}); }
+      return {fr:fr, min:arr[lo], max:arr[hi], comps:comps};
+    }
+    var data=gen(), idx=-1, playing=false, timer=null;
+    var svgC=svg('svg',{class:'svg-stage',viewBox:'0 0 '+W+' '+HH,role:'img','aria-label':'Vector pentru min și max simultan'});
+    var rects=[], labelL=svg('g',{});
+    for(var i=0;i<n;i++){ var x=i*CW;
+      rects.push(svg('rect',{x:x+3,y:18,width:CW-6,height:34,rx:4,fill:'#E7D8B5',stroke:'#5A4A36','stroke-width':1.2}));
+      svgC.appendChild(rects[i]);
+      svgC.appendChild(svg('text',{x:x+CW/2,y:40,'text-anchor':'middle',class:'cell-label',text:String(arr[i])}));
+    }
+    svgC.appendChild(labelL);
+    var rd=el('div',{class:'lab__readout'}), minEl=el('span',{class:'v'}), maxEl=el('span',{class:'v'}), cEl=el('span',{class:'v'}), linEl=el('span',{class:'v'});
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Min: '}),minEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Max: '}),maxEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Comparații D&I: '}),cEl]));
+    rd.appendChild(el('span',{},[el('span',{class:'k',text:'Liniar 2(n−1): '}),linEl]));
+    var statusEl=el('p',{class:'statusline','aria-live':'polite'});
+    function paint(){
+      clear(labelL);
+      rects.forEach(function(r){ r.setAttribute('fill','#E7D8B5'); r.setAttribute('stroke','#5A4A36'); r.setAttribute('stroke-width','1.2'); });
+      var f=idx>=0?data.fr[idx]:null;
+      if(f){ f.cmp.forEach(function(k){ rects[k].setAttribute('stroke','#8E2420'); rects[k].setAttribute('stroke-width','2.4'); });
+        rects[f.minI].setAttribute('fill','rgba(60,80,102,.32)'); rects[f.maxI].setAttribute('fill','rgba(76,107,91,.4)');
+        labelL.appendChild(svg('text',{x:f.minI*CW+CW/2,y:68,'text-anchor':'middle','font-family':'IBM Plex Mono,monospace','font-size':'10',fill:'#2c3e52',text:'min'}));
+        labelL.appendChild(svg('text',{x:f.maxI*CW+CW/2,y:68,'text-anchor':'middle','font-family':'IBM Plex Mono,monospace','font-size':'10',fill:'#33503f',text:'max'}));
+        minEl.textContent=arr[f.minI]; maxEl.textContent=arr[f.maxI]; cEl.textContent=f.comps;
+      } else { minEl.textContent='—'; maxEl.textContent='—'; cEl.textContent='0'; }
+      linEl.textContent=2*(n-1);
+    }
+    function go(i){ idx=clamp(i,-1,data.fr.length-1); paint(); var f=idx>=0?data.fr[idx]:null; statusEl.textContent=f?('Comparăm perechea ('+arr[f.cmp[0]]+', '+arr[f.cmp[1]]+'), apoi actualizăm min și max — 3 comparații per pereche.'):'Apasă „Pas” sau „Auto”: elementele se compară în perechi.'; if(idx===data.fr.length-1){ statusEl.textContent='Gata: min='+data.min+', max='+data.max+' în '+data.comps+' comparații (vs '+(2*(n-1))+' liniar).'; DEI.conquer('minmax'); stop(); } }
+    function tick(){ if(!playing) return; if(idx>=data.fr.length-1){ stop(); return; } go(idx+1); timer=setTimeout(tick,720); }
+    function start(){ if(idx>=data.fr.length-1) go(-1); if(DEI.reducedMotion()){ go(data.fr.length-1); return; } playing=true; bPlay.textContent='Pauză'; tick(); }
+    function stop(){ playing=false; if(timer) clearTimeout(timer); bPlay.textContent='Pornește turneul'; }
+    var bPlay=el('button',{class:'btn',type:'button'},'Pornește turneul'), bStep=el('button',{class:'btn btn--ghost',type:'button'},'Pas'), bReset=el('button',{class:'btn btn--ghost',type:'button'},'Reset');
+    bPlay.addEventListener('click',function(){ if(playing) stop(); else start(); });
+    bStep.addEventListener('click',function(){ stop(); go(idx+1); });
+    bReset.addEventListener('click',function(){ stop(); idx=-1; paint(); statusEl.textContent='Apasă „Pas” sau „Auto”.'; });
+    stage.appendChild(el('div',{class:'btn-row'},[bPlay,bStep,bReset]));
+    stage.appendChild(svgC); stage.appendChild(rd); stage.appendChild(statusEl);
+    paint();
+  });
+
+})();
+</script>
+</body>
+</html>
